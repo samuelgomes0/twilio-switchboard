@@ -360,9 +360,7 @@ export function AssignWorkersForm() {
                           )
                         )
                       }
-                      placeholder={
-                        strings.taskrouter.assignWorkers.workerPlaceholder
-                      }
+                      placeholder={strings.common.placeholders.worker}
                       className="min-w-0 flex-1"
                     />
                     <ActionButton

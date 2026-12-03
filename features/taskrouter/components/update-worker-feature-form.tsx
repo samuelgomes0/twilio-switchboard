@@ -166,7 +166,7 @@ export function UpdateWorkerFeatureForm() {
                             )
                           )
                         }
-                        placeholder={messages.workersPlaceholder}
+                        placeholder={strings.common.placeholders.worker}
                         className="min-w-0 flex-1"
                       />
                       <ActionButton

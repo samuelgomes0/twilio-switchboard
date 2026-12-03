@@ -234,7 +234,7 @@ export function WorkerManagementForm({
               {strings.taskrouter.assignWorkers.workersLabel}
             </legend>
             {batchWorkers.map((worker, index) => (
-              <div key={index} className="flex items-center gap-2">
+              <div key={index} className="lookup-bar">
                 <Label htmlFor={`shared-worker-${index}`} className="sr-only">
                   {strings.taskrouter.assignWorkers.workerLabel(index + 1)}
                 </Label>
@@ -251,28 +251,31 @@ export function WorkerManagementForm({
                       )
                     )
                   }
-                  placeholder={
-                    strings.taskrouter.updateWorkerFeature.workersPlaceholder
-                  }
+                  placeholder={strings.common.placeholders.worker}
                   containerClassName="min-w-0 flex-1"
+                  className="search-control"
                 />
-                <ActionButton
-                  action="remove"
-                  iconOnly
-                  disabled={!!runningTab || batchWorkers.length === 1}
-                  aria-label={strings.taskrouter.assignWorkers.removeWorker(
-                    index + 1
-                  )}
-                  onClick={() =>
-                    setWorkers((previous) =>
-                      previous.filter((_, position) => position !== index)
-                    )
-                  }
-                />
+                {batchWorkers.length > 1 && (
+                  <ActionButton
+                    action="remove"
+                    iconOnly
+                    type="button"
+                    disabled={!!runningTab}
+                    aria-label={strings.taskrouter.assignWorkers.removeWorker(
+                      index + 1
+                    )}
+                    onClick={() =>
+                      setWorkers((previous) =>
+                        previous.filter((_, position) => position !== index)
+                      )
+                    }
+                  />
+                )}
               </div>
             ))}
             <ActionButton
               action="add"
+              type="button"
               disabled={!!runningTab || batchWorkers.length >= MAX_ITEMS}
               onClick={() => setWorkers((previous) => [...previous, ""])}
             >
