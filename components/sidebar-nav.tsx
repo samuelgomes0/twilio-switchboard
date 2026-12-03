@@ -2,7 +2,6 @@
 
 import {
   AtSign,
-  BookUser,
   FileSearch2,
   Hash,
   LayoutDashboard,
@@ -11,7 +10,6 @@ import {
   MessageSquareOff,
   Search,
   Settings2,
-  SlidersHorizontal,
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -66,24 +64,6 @@ const numbersNavItems: NavItem[] = [
     label: strings.sidebar.nav.numbers.listNumbers.label,
     href: "/numbers/listar-senders-do-whatsapp",
     icon: Hash,
-  },
-]
-
-const configNavItems: NavItem[] = [
-  {
-    label: strings.sidebar.nav.config.manageEnvironments.label,
-    href: "/configuracoes/ambientes-twilio",
-    icon: Settings2,
-  },
-  {
-    label: strings.sidebar.nav.config.manageContacts.label,
-    href: "/configuracoes/contatos-salvos",
-    icon: BookUser,
-  },
-  {
-    label: strings.sidebar.nav.config.manageVariables.label,
-    href: "/configuracoes/valores-de-autocomplete",
-    icon: SlidersHorizontal,
   },
 ]
 
@@ -150,8 +130,8 @@ export function getNavigationTrail(pathname: string) {
     {
       href: "/configuracoes",
       prefix: "/configuracoes/",
-      label: strings.sidebar.sections.settings,
-      items: configNavItems,
+      label: strings.sidebar.nav.settings.label,
+      items: [],
     },
   ]
   const group = groups.find(
@@ -223,13 +203,26 @@ export function SidebarNav({
         />
       </nav>
       <div className="nav-footer">
-        <NavSection
-          label={strings.sidebar.sections.settings}
-          items={configNavItems}
-          collapsed={collapsed}
-          pathname={pathname}
-          onNavigate={onNavigate}
-        />
+        <Link
+          href="/configuracoes"
+          onClick={onNavigate}
+          className="nav-link"
+          aria-label={
+            collapsed ? strings.sidebar.nav.settings.label : undefined
+          }
+          title={collapsed ? strings.sidebar.nav.settings.label : undefined}
+          aria-current={
+            pathname === "/configuracoes" ||
+            pathname.startsWith("/configuracoes/")
+              ? "page"
+              : undefined
+          }
+        >
+          <Settings2 aria-hidden="true" className="size-4 shrink-0" />
+          <span className="nav-label">
+            {strings.sidebar.nav.settings.label}
+          </span>
+        </Link>
       </div>
     </div>
   )

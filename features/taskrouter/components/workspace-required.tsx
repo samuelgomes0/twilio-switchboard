@@ -25,7 +25,7 @@ export function WorkspaceRequired() {
             ))}
           </ol>
           <Link
-            href="/configuracoes/ambientes-twilio"
+            href="/configuracoes"
             className="inline-block font-medium text-warning underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
           >
             {message.link}

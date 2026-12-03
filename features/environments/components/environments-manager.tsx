@@ -1,8 +1,6 @@
 "use client"
 import { EmptyState } from "@/components/empty-state"
 
-import { PageHeader } from "@/components/page-header"
-
 import { ActionBar } from "@/components/action-bar"
 
 import { ActionButton } from "@/components/action-button"
@@ -50,25 +48,20 @@ export function EnvironmentsManager() {
   }
 
   return (
-    <div className="workspace-page">
-      <PageHeader
-        title={strings.environments.manager.title}
-        description={strings.environments.manager.subtitle}
-        actions={
-          !showAddForm &&
-          environments.length > 0 && (
-            <ActionButton
-              action="add"
-              onClick={() => {
-                setShowAddForm(true)
-                setEditingId(null)
-              }}
-            >
-              {strings.environments.manager.addButton}
-            </ActionButton>
-          )
-        }
-      />
+    <div>
+      {!showAddForm && environments.length > 0 && (
+        <div className="mb-4 flex justify-end">
+          <ActionButton
+            action="add"
+            onClick={() => {
+              setShowAddForm(true)
+              setEditingId(null)
+            }}
+          >
+            {strings.environments.manager.addButton}
+          </ActionButton>
+        </div>
+      )}
 
       {/* Add form */}
       {showAddForm && (

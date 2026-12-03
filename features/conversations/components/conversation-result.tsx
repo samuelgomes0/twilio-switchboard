@@ -113,7 +113,7 @@ export function ConversationResult({
           if (next === "messages") setMessagesRequested(true)
         }}
       >
-        <Tabs.List aria-label={labels.tabs} className="tab-list">
+        <Tabs.List aria-label={labels.tabs} className="tab-list" data-level="2">
           {(["details", "messages"] as const).map((value) => (
             <Tabs.Trigger key={value} value={value} className="tab-trigger">
               {labels[value]}

@@ -225,7 +225,6 @@ export const strings = {
       conversations: "Conversations",
       taskrouter: "TaskRouter",
       numbers: "Números",
-      settings: "Configurações",
     },
     nav: {
       numbers: {
@@ -246,16 +245,8 @@ export const strings = {
           label: "Consultar Task",
         },
       },
-      config: {
-        manageEnvironments: {
-          label: "Ambientes Twilio",
-        },
-        manageContacts: {
-          label: "Contatos Salvos",
-        },
-        manageVariables: {
-          label: "Valores de Autocomplete",
-        },
+      settings: {
+        label: "Configurações",
       },
     },
   },
@@ -951,14 +942,6 @@ export const strings = {
     },
     manager: {
       deleteAriaLabel: "Excluir contato",
-      breadcrumb: "Contatos Salvos",
-      title: "Contatos salvos",
-      subtitle: "Dê nomes aos números usados nos formulários.",
-      metadata: {
-        title: "Contatos Salvos",
-        description:
-          "Salve nomes e números de telefone para preencher formulários mais rápido.",
-      },
       addButton: "Novo contato",
       addTitle: "Novo contato",
       editTitle: "Editar contato",
@@ -980,7 +963,6 @@ export const strings = {
   },
   variables: {
     groups: {
-      workspaceSids: "Workspace SIDs",
       skillNames: "Skills",
       workerIdentifiers: "Workers",
       conversationSids: "Conversation SIDs",
@@ -989,20 +971,15 @@ export const strings = {
     manager: {
       editAriaLabel: "Editar valor salvo",
       deleteAriaLabel: "Excluir valor salvo",
-      breadcrumb: "Valores de Autocomplete",
-      title: "Valores de autocomplete",
-      subtitle: "Gerencie os valores sugeridos nos campos, por ambiente.",
-      metadata: {
-        title: "Valores de Autocomplete",
-        description:
-          "Gerencie os valores sugeridos nos campos dos formulários, por ambiente.",
-      },
       addButton: "Adicionar",
       valueLabel: "Valor",
       valuePlaceholder: "Valor sugerido nos formulários",
       saveButton: "Salvar",
       emptyHint: "Nenhum valor salvo",
-      environmentLabel: "Ambiente ativo:",
+      groupsAriaLabel: "Grupo de valores",
+      globalScope: "Vale para todos os ambientes",
+      limitHint:
+        "Até 10 valores por grupo; os mais recentes aparecem primeiro nas sugestões.",
       deleteConfirm: (val: string) =>
         `Excluir "${val}"? Esta ação não pode ser desfeita.`,
       deleteButton: "Confirmar exclusão",
@@ -1013,44 +990,17 @@ export const strings = {
       title: "Configurações",
       subtitle: "Gerencie ambientes, contatos e valores salvos.",
       metadata: {
-        title: "Configurações do Switchboard",
+        title: "Configurações",
         description: "Gerencie ambientes Twilio, contatos e valores salvos.",
       },
-      intro: {
-        badge: "Configurações",
-        features: {
-          multienv: "Múltiplos ambientes",
-          local: "Dados locais e privados",
-          aux: "Recursos auxiliares",
-        },
-        toolsHeading: "Ferramentas disponíveis",
-      },
-      tools: {
-        manage: {
-          label: "Ambientes Twilio",
-          description:
-            "Cadastre credenciais e escolha a conta usada nas operações.",
-        },
-        contacts: {
-          label: "Contatos Salvos",
-          description: "Dê nomes aos números usados nos formulários.",
-        },
-        variables: {
-          label: "Valores de Autocomplete",
-          description:
-            "Gerencie os valores sugeridos nos campos, por ambiente.",
-        },
+      tabsAriaLabel: "Seções de configuração",
+      tabs: {
+        environments: "Ambientes Twilio",
+        contacts: "Contatos salvos",
+        variables: "Sugestões salvas",
       },
     },
     manager: {
-      breadcrumb: "Ambientes Twilio",
-      title: "Ambientes Twilio",
-      subtitle: "Cadastre credenciais e escolha a conta usada nas operações.",
-      metadata: {
-        title: "Ambientes Twilio",
-        description:
-          "Cadastre, teste e selecione as credenciais Twilio de cada ambiente.",
-      },
       addButton: "Novo ambiente",
       addTitle: "Novo ambiente",
       editTitle: "Editar ambiente",

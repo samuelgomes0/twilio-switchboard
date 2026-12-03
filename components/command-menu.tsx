@@ -6,7 +6,7 @@ import { conversationsTools } from "@/features/conversations/tools"
 import { numbersTools } from "@/features/numbers/tools"
 import { taskrouterTools } from "@/features/taskrouter/tools"
 import { strings } from "@/lib/strings"
-import { BookUser, Search, Settings2, SlidersHorizontal, X } from "lucide-react"
+import { Search, Settings2, X } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Dialog } from "radix-ui"
@@ -17,21 +17,10 @@ const TOOLS = [
   ...taskrouterTools,
   ...numbersTools,
   {
-    ...strings.environments.page.tools.manage,
-    href: "/configuracoes/ambientes-twilio",
+    label: strings.environments.page.title,
+    description: strings.environments.page.subtitle,
+    href: "/configuracoes",
     icon: Settings2,
-    available: true,
-  },
-  {
-    ...strings.environments.page.tools.contacts,
-    href: "/configuracoes/contatos-salvos",
-    icon: BookUser,
-    available: true,
-  },
-  {
-    ...strings.environments.page.tools.variables,
-    href: "/configuracoes/valores-de-autocomplete",
-    icon: SlidersHorizontal,
     available: true,
   },
 ]

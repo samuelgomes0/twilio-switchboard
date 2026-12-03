@@ -151,7 +151,7 @@ export function WorkerManagementForm({
   const activeTab =
     mode === "individual" && !selectedWorker && !runningTab ? "details" : tab
   const navigation = (
-    <Tabs.List aria-label={labels.tabsLabel} className="tab-list">
+    <Tabs.List aria-label={labels.tabsLabel} className="tab-list" data-level="2">
       {tabs.map((value) => (
         <Tabs.Trigger key={value} value={value} className="tab-trigger">
           {labels.tabs[value]}

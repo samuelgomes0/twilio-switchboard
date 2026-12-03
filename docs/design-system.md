@@ -92,8 +92,8 @@ Contrato de legibilidade: mensagens, dicas, credenciais, selos e contagens usam 
 | `Input`/`Select`/`Textarea` | 36px (44px mobile), borda `control-border`, foco com anel do acento, `aria-invalid` em vermelho | classe `field-control`; sempre com `Label` associado |
 | `Badge` | `default`, `secondary`, `outline`, `success`, `warning`, `info`, `destructive` | raio 4px, 13px; use com parcimônia |
 | `Card` | — | painel com borda, sem sombra; preferir `OperationForm`/lista |
-| Segmented | `.segmented` + botões `aria-pressed` | alternância de modo (2 usos) |
-| Tabs / `.pill-group` | Radix `Tabs` + `[role=tablist]`; filtros com `aria-pressed` | item ativo em pílula `surface-2`, sem sublinhado |
+| Controle segmentado | `.segmented`, `.pill-group`, `[role=tablist]` · nível 1 (item 36px, fonte 14px, moldura 14px) e `data-level="2"` (item 28px, fonte 13px, moldura 12px) | mesma moldura (`border`, fundo `surface-1`, padding 4px), item e estados nos três; a altura desce por nível, de cima para baixo: o controle principal da página é nível 1 e o que vem abaixo dele ou dentro de um resultado é nível 2. No mobile os dois têm item de 44px. Contagem opcional em `.count` |
+| Campo compacto | `.field-control-compact` | 36px (44px mobile), só na linha de adição dentro de listas; os demais campos seguem 48px |
 | `LookupForm` | rótulo + barra (ícone, campo, ação) + dica/filtros | consultas de um campo (SID, telefone, worker); barra de 56px com a ação dentro; sem painel |
 | `RecentHistory` / `RecentHistoryItem` | tabela em painel (`.lookup-*`) | registro em mono, detalhe, data; linha clicável repete a consulta |
 | `OperationForm` | corpo + faixa de ações | painel de até 1024px para formulários com vários campos ou escrita; ações sempre depois dos campos |

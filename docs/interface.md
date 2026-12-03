@@ -23,6 +23,8 @@ Descreve o que a interface faz: navegação, padrões de formulário, resultados
 
 ## Ambientes e Workspace do TaskRouter
 
+**Configurações (`/configuracoes`)** reúne três abas em uma página: Ambientes Twilio, Contatos salvos e Sugestões salvas, com a contagem de itens em cada aba. A aba ativa fica em `?tab=` (`environments`, `contacts`, `variables`) e as rotas antigas por página respondem 404. Em Sugestões salvas, um filtro em pílula escolhe o grupo, em ordem alfabética (Conversation SIDs, Mensagens de encerramento, Skills e Workers; as mensagens são globais); o ambiente do grupo é o ativo no cabeçalho, sem repeti-lo na página. A linha de adição usa campo e botão de 36px.
+
 Em **Configurações → Ambientes**, cada ambiente guarda um Workspace do TaskRouter escolhido na lista da Twilio: o cartão mostra o vínculo ou avisa que falta, e trocar o Account SID remove o vínculo. Sem Workspace, as páginas do TaskRouter exibem a orientação para vinculá-lo. Detalhes do contrato em [Contexto TaskRouter](contratos-funcionais.md#contexto-taskrouter).
 
 ## Encerrar tasks por fila

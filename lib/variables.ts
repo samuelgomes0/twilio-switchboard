@@ -71,11 +71,6 @@ export type VariableGroup = {
 
 export const VARIABLE_GROUPS: VariableGroup[] = [
   {
-    key: STORED_KEYS.workspaceSids,
-    label: strings.variables.groups.workspaceSids,
-    scope: "environment",
-  },
-  {
     key: STORED_KEYS.skillNames,
     label: strings.variables.groups.skillNames,
     scope: "environment",

@@ -162,7 +162,7 @@ test("all missing-environment consumers expose one nonurgent contextual status",
     )
     assert.match(html, /role="status"/)
     assert.doesNotMatch(html, /role="alert"/)
-    assert.match(html, /href="\/configuracoes\/ambientes-twilio"/)
+    assert.match(html, /href="\/configuracoes"/)
     inspectReferences(html)
     assert.ok(
       !render(file, name).includes(strings.common.noEnvironmentSelected.title),
@@ -543,26 +543,24 @@ function inspectInputActions(html, actions) {
   for (const action of actions) assert.ok(found.has(action), action)
 }
 
-test("variable add and edit actions stay beside their inputs", () => {
+test("variable add form and edit actions stay beside their inputs", () => {
   const file = "features/variables/components/variables-manager.tsx"
-  for (const showAdd of [true, false]) {
-    const html = render(file, "VariablesManager", {
-      states: {
-        [file]: {
-          state: {
-            values: ["valor"],
-            showAdd,
-            addValue: "novo",
-            editingIndex: showAdd ? null : 0,
-            editValue: "valor",
-            confirmDeleteIndex: null,
-          },
+  const html = render(file, "VariablesManager", {
+    states: {
+      [file]: {
+        state: {
+          values: ["valor"],
+          addValue: "novo",
+          editingIndex: 0,
+          editValue: "valor",
+          confirmDeleteIndex: null,
         },
       },
-    })
-    inspectInputActions(html, ["save", "cancel"])
-    inspectReferences(html)
-  }
+    },
+  })
+  inspectInputActions(html, ["save", "cancel"])
+  assert.match(html, /<form[^>]*>.*variable-add-.*<\/form>/s)
+  inspectReferences(html)
 })
 
 test("cross-tool context is prefilled only for its source environment", () => {
@@ -795,7 +793,7 @@ test("sidebar lists every area as a labelled group of direct links", () => {
   const html = render(file, "SidebarNav")
   assert.match(html, /href="\/numbers\/listar-senders-do-whatsapp"/)
   assert.match(html, /href="\/conversations\/encerrar-por-numero"/)
-  assert.match(html, /href="\/configuracoes\/ambientes-twilio"/)
+  assert.match(html, /href="\/configuracoes"/)
   for (const section of Object.values(strings.sidebar.sections)) {
     assert.ok(html.includes(`>${section}</h2>`), section)
   }
