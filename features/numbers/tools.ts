@@ -7,7 +7,7 @@ export const numbersTools: Tool[] = [
   {
     label: strings.numbers.list.breadcrumb,
     description: strings.numbers.list.subtitle,
-    href: "/numbers/list-messaging-numbers",
+    href: "/numbers/listar-senders-do-whatsapp",
     icon: Hash,
     available: true,
   },

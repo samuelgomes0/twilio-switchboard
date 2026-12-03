@@ -296,24 +296,6 @@ export const strings = {
     },
   },
   conversations: {
-    page: {
-      title: "Conversations",
-      subtitle: "Consulte Conversations, veja mensagens e encerre os ativos.",
-      metadata: {
-        title: "Ferramentas para Conversations",
-        description:
-          "Consulte Conversations por SID ou número de WhatsApp e encerre os ativos.",
-      },
-      intro: {
-        badge: "Conversations API",
-        features: {
-          channel: "WhatsApp e SMS",
-          batch: "Operações em lote",
-          realtime: "Resultados em tempo real",
-        },
-        toolsHeading: "Ferramentas disponíveis",
-      },
-    },
     consult: {
       searchTasksForNumber: "Buscar Tasks deste número",
       title: "Consultar Conversation",
@@ -840,24 +822,6 @@ export const strings = {
       summary: (updated: number, errors: number) =>
         `Concluído: ${updated} Worker(s) atualizado(s) e ${errors} erro(s).`,
     },
-    page: {
-      title: "TaskRouter",
-      subtitle:
-        "Consulte Tasks e Workers, encerre Tasks por fila e gerencie skills e plugins.",
-      metadata: {
-        title: "Ferramentas para TaskRouter",
-        description:
-          "Consulte Tasks e Workers, encerre Tasks por fila e gerencie skills e plugins.",
-      },
-      intro: {
-        badge: "TaskRouter API",
-        features: {
-          routing: "Roteamento de tasks",
-          workers: "Workers e filas",
-        },
-        toolsHeading: "Ferramentas disponíveis",
-      },
-    },
     assignWorkers: {
       log: {
         invalidWorkers: (maxItems: number) =>
@@ -1154,24 +1118,6 @@ export const strings = {
     },
   },
   numbers: {
-    page: {
-      title: "Números",
-      subtitle: "Liste os Senders do WhatsApp e veja o serviço de cada número.",
-      metadata: {
-        title: "Números WhatsApp da Conta",
-        description:
-          "Liste os Senders do WhatsApp da conta e veja o serviço de cada número.",
-      },
-      intro: {
-        badge: "Numbers API",
-        features: {
-          classification: "Classificação por serviço",
-          filtering: "Filtros e ordenação",
-          realtime: "Dados em tempo real",
-        },
-        toolsHeading: "Ferramentas disponíveis",
-      },
-    },
     list: {
       breadcrumb: "Listar Senders do WhatsApp",
       title: "Listar Senders do WhatsApp",

@@ -4,10 +4,10 @@ Guia obrigatório para agentes de IA que operam neste repositório. Leia-o por i
 
 ## 1. Autoridade documental
 
-- `README.md` é a fonte de verdade funcional e técnica para desenvolvedores.
+- `README.md` traz visão geral, instalação, comandos, rotas canônicas e limitações. `docs/` é a fonte de verdade técnica e funcional: `docs/contratos-funcionais.md` (APIs e regras de negócio), `docs/arquitetura.md`, `docs/interface.md` (UX), `docs/design-system.md` (tokens, componentes, layout, tema, acessibilidade) e `docs/testes.md`. O índice está em `docs/README.md`.
 - `AGENTS.md` é a fonte de verdade operacional para agentes.
 - `CLAUDE.md` apenas aponta para este arquivo.
-- `DESIGN.md` é a fonte de verdade de interface (tokens, tipografia, componentes, layout, tema) e `docs/design-system/` guarda auditoria, matriz de migração, decisões e validação do design system. Não crie outra documentação paralela de fases, auditorias ou redesign. Atualize `README.md` quando o comportamento ou a estrutura mudar e este arquivo quando as regras de contribuição mudarem.
+- Não crie outra documentação paralela de fases, auditorias, redesign ou migração; cada assunto tem um único documento. Atualize o documento correspondente quando comportamento, estrutura ou visual mudarem, e este arquivo quando as regras de contribuição mudarem.
 - Código e testes prevalecem se uma divergência documental for encontrada; corrija a documentação no mesmo trabalho e sinalize a divergência.
 
 ## 2. Contexto do projeto
@@ -18,7 +18,7 @@ Switchboard é um dashboard interno, em pt-BR, para operações Twilio em Conver
 | --- | --- |
 | Framework | Next.js 16, App Router |
 | Linguagem | TypeScript estrito |
-| UI | React 19, Tailwind CSS 4, Radix UI/shadcn, Lucide e Geist (ver `DESIGN.md`) |
+| UI | React 19, Tailwind CSS 4, Radix UI/shadcn, Lucide e Geist (ver `docs/design-system.md`) |
 | API externa | pacote `twilio` |
 | Runtime | Node.js 22 ou superior |
 | Persistência | somente `localStorage`; sem banco de dados |
@@ -49,7 +49,7 @@ tests/                       testes Node e scripts auxiliares
 
 Fluxo esperado: página -> formulário -> endpoint POST -> validação -> `getTwilioClient` -> lib do domínio -> Twilio.
 
-As URLs canônicas e seus aliases ficam em `lib/route-migrations.mjs`. Páginas antigas são apenas redirects permanentes (sem arquivo `page.tsx`); endpoints antigos de API foram removidos e não devem ser recriados. Não crie redirect para endpoint POST nem cadeia de redirects. Navegação e componentes devem usar somente a rota canônica.
+A URL de uma página é o rótulo do item no menu, sem acentos, em minúsculas e com hífens (“Ambientes Twilio” → `/configuracoes/ambientes-twilio`), precedida da área; os nomes de produto Twilio (`conversations`, `taskrouter`, `numbers`, `task`, `worker`) ficam como no rótulo. Ao renomear um item de menu, renomeie a URL no mesmo trabalho. Endpoints de API continuam em inglês. `lib/route-migrations.mjs` lista as raízes de área que redirecionam para a Visão geral e as páginas e endpoints removidos, que respondem 404; ao renomear uma rota, não deixe alias e acrescente o caminho antigo à lista de removidos. Não crie redirect para endpoint POST nem cadeia de redirects. Navegação e componentes devem usar somente a rota canônica.
 
 ## 4. Regras gerais de código
 
@@ -176,18 +176,18 @@ Ao trocar ambiente ou editar suas credenciais, o shell remonta o conteúdo por `
 - Consulta de mensagens carrega no máximo 1.000 e exporta apenas mensagens carregadas e filtradas.
 - Numbers prioriza configurações de Conversations na deduplicação; a classificação restante como Programmable Chat é heurística e não deve ser apresentada como origem comprovada.
 
-Quando uma dessas regras precisar mudar, trate como alteração de contrato: acrescente casos de teste e atualize `README.md`.
+Quando uma dessas regras precisar mudar, trate como alteração de contrato: acrescente casos de teste e atualize `docs/contratos-funcionais.md`.
 
 ## 11. Como criar ou modificar funcionalidades
 
 Antes de editar:
 
-1. Leia `README.md` e este arquivo.
+1. Leia `README.md`, `docs/README.md` (e o documento do assunto) e este arquivo.
 2. Inspecione todos os arquivos envolvidos e trace imports/referências com `rg`.
 3. Verifique lógica existente em `lib` e `features/<domain>/lib`.
 4. Para UI, localize as strings em `lib/strings.ts`.
 5. Para autocomplete, revise `lib/stored-keys.ts` e `lib/variables.ts`.
-6. Para rota renomeada, revise `lib/route-migrations.mjs` e seus testes.
+6. Para rota renomeada, atualize `lib/route-migrations.mjs` (caminho antigo em removidos) e seus testes.
 
 Sequência para nova ferramenta:
 
@@ -201,7 +201,7 @@ Sequência para nova ferramenta:
 8. `components/sidebar-nav.tsx`;
 9. `features/<domain>/tools.ts`;
 10. testes da regra, rota e estados críticos;
-11. `README.md`, se o comportamento público, endpoint ou limitação mudar.
+11. `docs/contratos-funcionais.md` e `README.md` (rotas), se o comportamento público, endpoint ou limitação mudar.
 
 Os dois registros de navegação são obrigatórios e deliberadamente separados: sidebar e catálogo do domínio. `Tool.available` controla link versus “em breve”; não anuncie funcionalidade como disponível antes da implementação.
 
@@ -217,7 +217,7 @@ Os dois registros de navegação são obrigatórios e deliberadamente separados:
 
 O loader `tests/typescript-loader.mjs` possui duas políticas: `createLoader(overrides)` mantém cache isolado naquela instância; `load(relative, overrides)` recarrega módulos TypeScript sem cache. Preserve a política usada por cada suíte.
 
-Scripts `tests/redesign-browser.mjs`, `tests/redesign-preview.mjs` e `tests/route-migrations-http.mjs` são auxiliares e não pertencem a `npm test`. Os dois primeiros dependem de Playwright externo. Validação SSR não substitui teclado, foco, viewport e contraste em browser.
+Os scripts auxiliares de `tests/` (`redesign-*.mjs`, `close-tasks-sheet-browser.mjs`, `route-migrations-http.mjs`; ver `docs/testes.md`) não pertencem a `npm test`; os de browser dependem de Playwright externo. Validação SSR não substitui teclado, foco, viewport e contraste em browser.
 
 ## 13. Validação obrigatória
 
@@ -241,7 +241,7 @@ Além dos comandos, confirme conforme o escopo:
 
 ### UI e acessibilidade
 
-- siga `DESIGN.md`: tokens semânticos de `app/styles/tokens.css`, sem hex/`oklch()` literal em componente, raios e tipografia da escala, sem blur/gradiente/glow;
+- siga `docs/design-system.md`: tokens semânticos de `app/styles/tokens.css`, sem hex/`oklch()` literal em componente, raios e tipografia da escala, sem blur/gradiente/glow;
 - regras CSS que disputam com utilities do Tailwind (por exemplo `display` em `Button`) ficam fora de `@layer`;
 - strings e metadata em pt-BR via `lib/strings.ts`;
 - labels, nomes acessíveis, foco e navegação por teclado;

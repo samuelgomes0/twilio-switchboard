@@ -394,7 +394,7 @@ function ParticipantSearchForm() {
                             <Button asChild variant="outline" size="xs">
                               <Link
                                 href={{
-                                  pathname: "/conversations/consult-by-sid",
+                                  pathname: "/conversations/consultar-conversation",
                                   query: {
                                     sid: pc.conversationSid,
                                     tab: "details",

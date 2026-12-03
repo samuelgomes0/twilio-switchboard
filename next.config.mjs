@@ -1,4 +1,4 @@
-import { PAGE_ROUTES } from "./lib/route-migrations.mjs"
+import { AREA_REDIRECTS } from "./lib/route-migrations.mjs"
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -7,7 +7,7 @@ const nextConfig = {
   },
   serverExternalPackages: ["twilio"],
   async redirects() {
-    return Object.entries(PAGE_ROUTES).map(([source, destination]) => ({
+    return Object.entries(AREA_REDIRECTS).map(([source, destination]) => ({
       source,
       destination,
       permanent: true,

@@ -170,7 +170,7 @@ async function pickQueue(selected) {
 }
 
 async function prepare() {
-  await page.goto(`${base}/taskrouter/close-tasks-by-queue`)
+  await page.goto(`${base}/taskrouter/encerrar-tasks-por-fila`)
   await pickQueue(queue)
   await page.locator("#close-tasks-message").fill("Aviso simulado")
   await analyze.click()

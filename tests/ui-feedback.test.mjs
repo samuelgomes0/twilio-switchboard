@@ -167,7 +167,7 @@ test("all missing-environment consumers expose one nonurgent contextual status",
     )
     assert.match(html, /role="status"/)
     assert.doesNotMatch(html, /role="alert"/)
-    assert.match(html, /href="\/settings\/manage-environments"/)
+    assert.match(html, /href="\/configuracoes\/ambientes-twilio"/)
     inspectReferences(html)
     assert.ok(
       !render(file, name).includes(strings.common.noEnvironmentSelected.title),
@@ -761,9 +761,9 @@ test("catalog area tags share one neutral style", () => {
 test("sidebar lists every area as a labelled group of direct links", () => {
   const file = "components/sidebar-nav.tsx"
   const html = render(file, "SidebarNav")
-  assert.match(html, /href="\/numbers\/list-messaging-numbers"/)
-  assert.match(html, /href="\/conversations\/close-by-number"/)
-  assert.match(html, /href="\/settings\/manage-environments"/)
+  assert.match(html, /href="\/numbers\/listar-senders-do-whatsapp"/)
+  assert.match(html, /href="\/conversations\/encerrar-por-numero"/)
+  assert.match(html, /href="\/configuracoes\/ambientes-twilio"/)
   for (const section of Object.values(strings.sidebar.sections)) {
     assert.ok(html.includes(`>${section}</h2>`), section)
   }

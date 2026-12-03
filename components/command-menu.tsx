@@ -18,19 +18,19 @@ const TOOLS = [
   ...numbersTools,
   {
     ...strings.environments.page.tools.manage,
-    href: "/settings/manage-environments",
+    href: "/configuracoes/ambientes-twilio",
     icon: Settings2,
     available: true,
   },
   {
     ...strings.environments.page.tools.contacts,
-    href: "/settings/manage-contacts",
+    href: "/configuracoes/contatos-salvos",
     icon: BookUser,
     available: true,
   },
   {
     ...strings.environments.page.tools.variables,
-    href: "/settings/manage-variables",
+    href: "/configuracoes/valores-de-autocomplete",
     icon: SlidersHorizontal,
     available: true,
   },

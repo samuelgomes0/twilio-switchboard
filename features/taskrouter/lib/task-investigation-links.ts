@@ -25,7 +25,7 @@ export function taskInvestigationLinks(task: TaskData, environmentId: string) {
 
   return {
     conversation: conversationSid
-      ? `/conversations/consult-by-sid?${new URLSearchParams({ environmentId, sid: conversationSid })}`
+      ? `/conversations/consultar-conversation?${new URLSearchParams({ environmentId, sid: conversationSid })}`
       : null,
   }
 }

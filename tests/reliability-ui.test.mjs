@@ -19,7 +19,7 @@ const environmentOverride = {
 function fakeWindow(t) {
   const previous = globalThis.window
   globalThis.window = {
-    location: { href: "http://localhost/taskrouter/manage-workers" },
+    location: { href: "http://localhost/taskrouter/gerenciar-workers" },
     history: { replaceState() {} },
   }
   t.after(() => {

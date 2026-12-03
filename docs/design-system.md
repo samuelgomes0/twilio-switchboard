@@ -1,6 +1,6 @@
-# DESIGN.md — Design System do Switchboard
+# Design System do Switchboard
 
-Fonte de referência para toda alteração de interface. Complementa `AGENTS.md` (regras de contribuição) e `README.md` (comportamento). Valores de tokens vivem em `app/styles/tokens.css`; este arquivo explica a intenção e as regras de uso.
+Fonte de referência para toda alteração de interface. Complementa [`AGENTS.md`](../AGENTS.md) (regras de contribuição) e [`interface.md`](interface.md) (comportamento de UX). Valores de tokens vivem em `app/styles/tokens.css`; este arquivo explica a intenção e as regras de uso.
 
 ## 1. Identidade
 
@@ -30,7 +30,7 @@ Interface operacional, densa e silenciosa para uso recorrente: monocromática e 
 | Compostos/padrões | `components/*` | `PageHeader`, `OperationForm`, `FormActions`, `WriteNotice`, `WarningBadge`, `EmptyState`, `ToolDirectory`, `CommandMenu`, `OperationSheet`, `ResultSheet` |
 | Features | `features/*/components` | consomem o sistema; não definem estilo próprio |
 
-O projeto é shadcn/Radix + Tailwind 4 e não usa `src/`; o sistema foi adaptado a essa estrutura em vez de reorganizá-la. Primitives não conhecem domínio.
+O projeto é shadcn/Radix + Tailwind 4 e não usa `src/`; o sistema foi adaptado a essa estrutura em vez de criar uma árvore paralela. Primitives não conhecem domínio.
 
 ## 3. Tokens
 
@@ -73,7 +73,7 @@ Geist Sans (`--font-geist-sans`) e Geist Mono (`--font-geist-mono`) via `next/fo
 | Subheading | `text-lg` | 18/26 | 600 |
 | Page title | `text-display` | 28/36 | 600 |
 
-Contrato do `README`: mensagens, dicas, credenciais, selos e contagens usam no mínimo 13px; `text-xs` é para metadado auxiliar.
+Contrato de legibilidade: mensagens, dicas, credenciais, selos e contagens usam no mínimo 13px; `text-xs` é para metadado auxiliar.
 
 ### Espaçamento, raio, elevação, motion, camadas
 
@@ -124,19 +124,43 @@ Atalhos: `Ctrl/Cmd+K` busca, `Ctrl/Cmd+B` recolher navegação, `D` alterna tema
 
 `next-themes`, atributo `class` (`.dark`), `defaultTheme="system"`, chave `switchboard:theme` (preferência anterior preservada), `suppressHydrationWarning` no `<html>` e `disableTransitionOnChange` para evitar flash. `color-scheme` é definido por tema para controles nativos. O escuro não é inversão: o canvas (`#1C1D20`) é mais claro que o painel (`#101012`), e as superfícies sobem em luminosidade dentro do painel (`#17181B` → `#212226`) e o acento clareia para manter contraste.
 
-## 7. Acessibilidade
+## 7. Acessibilidade e validação
 
-Meta WCAG 2.2 AA, **sem declaração de conformidade integral**. Garantido e testado: contraste (texto 4,5:1; bordas de controle e foco 3:1) por `tests/color-contrast.test.mjs`; axe-core sem violações sérias nas 12 rotas e dois temas (ver `docs/design-system/VALIDATION.md`); foco visível; skip link; `aria-pressed`, `aria-current`, `aria-expanded`; alvos ≥ 44px no mobile. Verificações de teclado, leitor de tela e zoom continuam manuais.
+Meta WCAG 2.2 AA, **sem declaração de conformidade integral**.
+
+**Garantido e testado:** contraste (texto 4,5:1; bordas de controle e foco 3:1, nos dois temas, incluindo texto sobre fundos suaves) por `tests/color-contrast.test.mjs`; foco visível; skip link; `aria-pressed`, `aria-current`, `aria-expanded`; alvos ≥ 44px no mobile. Na migração visual (2026-12-02), axe-core (`wcag2a/aa`, `wcag21aa`, `wcag22aa`, `best-practice`) não apontou violações nas 12 rotas × claro/escuro (1440px, estado inicial) e não houve overflow horizontal em 360, 390, 768, 1024, 1280, 1440 e 1920px.
+
+**Limitações conhecidas:**
+
+- axe cobriu só o estado inicial: não cobre sheets abertas, confirmações, resultados, menus nem o drawer mobile.
+- Navegação por teclado, leitor de tela e zoom 200% são verificações manuais, ainda não feitas de forma sistemática.
+- Telas de resultado não foram inspecionadas com dados (exigem respostas Twilio simuladas).
+- Core Web Vitals e tamanho de bundle não foram medidos.
+- `tests/redesign-browser.mjs` e `tests/redesign-preview.mjs` (Playwright externo) podem asserir o visual anterior; veja [`testes.md`](testes.md).
 
 ## 8. Regras de evolução
 
 1. Verifique componentes e tokens existentes antes de criar.
 2. Use tokens semânticos; nunca hex ou `oklch()` literal em componente.
 3. Toda string visível em `lib/strings.ts` (pt-BR).
-4. Documente nova variante aqui e em `docs/design-system/DECISIONS.md` se for decisão arquitetural.
+4. Documente a nova variante aqui e, se for decisão arquitetural, acrescente-a em “Decisões”.
 5. Rode `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` e confirme os dois temas e 360/768/1440px.
 6. Regras de visibilidade responsivas que disputam com utilities do Tailwind (por exemplo `display` em `Button`) ficam **fora** de `@layer`.
 
 ## 9. Critérios de qualidade
 
 Alinhamento em grade de 4px; no máximo dois pesos tipográficos por tela; um único botão de acento por área de decisão; nenhum overflow horizontal de 360 a 1920px; nenhum texto abaixo de 4,5:1; estados vazio, carregando e erro presentes; nada comunicado só por cor.
+
+## 10. Decisões
+
+1. **Tokens em CSS, não em JS.** Tailwind 4 `@theme` + variáveis: sem runtime e com tema escuro por classe.
+2. **Aliases shadcn preservados.** `background`, `card`, `muted`, `accent`, `primary`… continuam existindo, mapeados aos semânticos; evita tocar centenas de classes e mantém compatibilidade com os primitives. `primary` é o acento da marca.
+3. **Sem `src/design-system/`.** O projeto não usa `src/` e `components/ui` já é a camada de primitives.
+4. **Documentação única.** Fundamentos, tokens, componentes, layout, tema e acessibilidade ficam neste arquivo para evitar documentação paralela divergente; registros de auditoria e matriz de migração foram descartados por serem fotografias datadas.
+5. **Geist via `next/font/google`.** Autohospedada no build, sem pacote novo; Outfit e Manrope foram removidas.
+6. **Hex nos primitivos, não OKLCH.** A paleta de partida é hex e os testes calculam contraste direto sobre ela; as misturas `*-soft` usam sRGB para o teste reproduzir o valor exato.
+7. **Cores ajustadas após medição.** `warning`, `success` e `destructive` claros escurecidos; `foreground-tertiary` claro `#6A6A73`; `control-border` novo (3:1) em vez de reaproveitar `border-strong` em campos.
+8. **Regras de visibilidade responsiva fora de `@layer`.** `.desktop-sidebar-trigger` precisa vencer o `inline-flex` do `Button` (camada `utilities`).
+9. **Segmented sem componente React.** Dois usos idênticos, abaixo da regra de três: classe `.segmented`.
+10. **JSON em tokens do tema.** Antes era um bloco escuro fixo mesmo no tema claro.
+11. **Teste de contraste sobre os tokens reais.** Valida texto sobre fundos suaves e 3:1 para controles e foco.

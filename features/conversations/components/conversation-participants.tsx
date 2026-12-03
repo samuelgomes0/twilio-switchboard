@@ -88,7 +88,7 @@ export function ConversationParticipants({
                             className="mt-2"
                           >
                             <Link
-                              href={`/taskrouter/search-tasks-by-sid-or-number?${new URLSearchParams({ phone: p.messagingBinding.address, environmentId })}`}
+                              href={`/taskrouter/consultar-task?${new URLSearchParams({ phone: p.messagingBinding.address, environmentId })}`}
                             >
                               {
                                 strings.conversations.consult

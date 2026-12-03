@@ -85,7 +85,7 @@ async function confirmSubmit() {
   await page.waitForTimeout(100)
 }
 try {
-  const routes = ["/", "/conversations", "/conversations/consult-by-sid", "/conversations/search-by-number", "/conversations/close-by-number", "/taskrouter", "/taskrouter/manage-workers", "/taskrouter/search-tasks-by-sid-or-number", "/taskrouter/fetch-task", "/numbers", "/numbers/list-messaging-numbers", "/settings", "/settings/manage-environments", "/settings/manage-contacts", "/settings/manage-variables"]
+  const routes = ["/", "/conversations", "/conversations/consultar-conversation", "/conversations/conversations-por-numero", "/conversations/encerrar-por-numero", "/taskrouter", "/taskrouter/gerenciar-workers", "/taskrouter/consultar-task", "/taskrouter/fetch-task", "/numbers", "/numbers/listar-senders-do-whatsapp", "/configuracoes", "/configuracoes/ambientes-twilio", "/configuracoes/contatos-salvos", "/configuracoes/valores-de-autocomplete"]
   for (const width of process.env.SWITCHBOARD_TEST_FLOWS_ONLY ? [] : [320, 375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 1000 })
     for (const route of routes) { await go(route); await verifyLayout(`${width}:${route}`) }
@@ -104,7 +104,7 @@ try {
   console.log("Menu mobile: foco, Escape e retorno aprovados")
 
   await page.setViewportSize({ width: 1440, height: 1000 })
-  await go(`/conversations/consult-by-sid?sid=${CH}&tab=messages`)
+  await go(`/conversations/consultar-conversation?sid=${CH}&tab=messages`)
   await page.locator("#message-content-search").waitFor()
   // Dev Strict Mode can start and abort one initial request before remounting.
   const historyLoads = requests.filter(r => r.url === "/api/conversations/get-messages-by-sid").length
@@ -123,14 +123,14 @@ try {
   await verifyLayout("Conversation messages")
   await page.screenshot({ path: ".next/redesign/conversation-desktop.png", fullPage: true })
 
-  await go("/conversations/search-by-number")
+  await go("/conversations/conversations-por-numero")
   await page.locator("#phone").fill("11999999999")
   await page.locator("main button[type=submit]:visible").click()
   await page.locator('main a').filter({ hasText: strings.conversations.fetchByParticipant.results.consultConversation }).nth(1).waitFor()
   assert.ok(requests.some(r => r.url === "/api/conversations/search-by-number" && r.body.pageToken === "page-2"))
   console.log("Conversations: deep link, lazy tab, filtros, CSV e paginação aprovados")
 
-  await go("/taskrouter/manage-workers")
+  await go("/taskrouter/gerenciar-workers")
   await page.locator('main form input:visible').fill(WK)
   await page.locator('main button[type=submit]:visible').click()
   await page.getByText(worker.friendlyName, { exact: true }).waitFor()
@@ -147,9 +147,9 @@ try {
   await verifyLayout("Worker feature result")
   console.log("Workers: prefill, skills, false e contrato de lote aprovados")
 
-  for (const route of ["/conversations/close-by-number",]) {
+  for (const route of ["/conversations/encerrar-por-numero",]) {
     await go(route)
-    if (route.endsWith("close-by-number")) await page.locator("#close-phone-0").fill("11999999999")
+    if (route.endsWith("encerrar-por-numero")) await page.locator("#close-phone-0").fill("11999999999")
 
     const count = requests.length
     await page.locator('main button[type="submit"]:visible').click()
@@ -161,7 +161,7 @@ try {
     await verifyLayout(route + " result")
     console.log("SSE e confirmação aprovados: " + route)
   }
-  await go("/numbers/list-messaging-numbers")
+  await go("/numbers/listar-senders-do-whatsapp")
   await page.locator("main > div button").filter({ hasText: strings.numbers.list.submit }).first().click()
   await page.locator("tbody tr").first().waitFor()
   await page.getByRole("searchbox", { name: strings.numbers.list.table.searchLabel }).fill("Outra")
@@ -176,16 +176,16 @@ try {
   console.log("Numbers: filtro e exportação total preservados")
 
   mode = "error"
-  await go("/numbers/list-messaging-numbers")
+  await go("/numbers/listar-senders-do-whatsapp")
   await page.locator("main button").filter({ hasText: strings.numbers.list.submit }).first().click()
   await page.locator("main").getByRole("alert").waitFor()
   mode = "empty"
-  await go("/numbers/list-messaging-numbers")
+  await go("/numbers/listar-senders-do-whatsapp")
   await page.locator("main button").filter({ hasText: strings.numbers.list.submit }).first().click()
   await page.getByText(strings.numbers.list.table.empty, { exact: true }).waitFor()
   mode = "success"
 
-  for (const [route,target] of [[`/conversations/fetch?sid=${CH}`,"/conversations/consult-by-sid"],[`/conversations/history?sid=${CH}`,"/conversations/consult-by-sid"],["/taskrouter/fetch-worker","/taskrouter/manage-workers"],["/taskrouter/assign-workers","/taskrouter/manage-workers"],["/taskrouter/update-worker-feature","/taskrouter/manage-workers"]]) { await go(route); assert.equal(new URL(page.url()).pathname,target) }
+  for (const [route,target] of [[`/conversations/fetch?sid=${CH}`,"/conversations/consultar-conversation"],[`/conversations/history?sid=${CH}`,"/conversations/consultar-conversation"],["/taskrouter/fetch-worker","/taskrouter/gerenciar-workers"],["/taskrouter/assign-workers","/taskrouter/gerenciar-workers"],["/taskrouter/update-worker-feature","/taskrouter/gerenciar-workers"]]) { await go(route); assert.equal(new URL(page.url()).pathname,target) }
   await page.emulateMedia({ colorScheme: "dark" })
   await page.getByRole("button", { name: strings.interface.theme }).click()
   await page.getByRole("menuitem", { name: strings.interface.dark, exact: true }).click()
