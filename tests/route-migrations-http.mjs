@@ -2,7 +2,20 @@ import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import { createServer } from "node:net"
 import { once } from "node:events"
-import { PAGE_ROUTES, REMOVED_API_ROUTES } from "../lib/route-migrations.mjs"
+import { AREA_REDIRECTS, REMOVED_API_ROUTES, REMOVED_PAGE_ROUTES } from "../lib/route-migrations.mjs"
+
+const PAGES = [
+  "/conversations/consultar-conversation",
+  "/conversations/conversations-por-numero",
+  "/conversations/encerrar-por-numero",
+  "/taskrouter/gerenciar-workers",
+  "/taskrouter/consultar-task",
+  "/taskrouter/encerrar-tasks-por-fila",
+  "/numbers/listar-senders-do-whatsapp",
+  "/configuracoes/ambientes-twilio",
+  "/configuracoes/contatos-salvos",
+  "/configuracoes/valores-de-autocomplete",
+]
 
 // Run after npm run build; all API probes use malformed JSON to avoid Twilio calls.
 const reservation = createServer()
@@ -27,19 +40,20 @@ try {
       if (String(chunk).includes("Ready in")) { clearTimeout(timeout); resolve() }
     })
   })
-  const sid = "CH" + "1".repeat(32)
-  const canonicalPages = new Set(["/", "/settings"])
-  for (const [source, destination] of Object.entries(PAGE_ROUTES)) {
-    const response = await fetch(`${base}${source}?sid=${sid}&tab=messages`, { redirect: "manual" })
+  const canonicalPages = new Set(["/", "/configuracoes"])
+  for (const [source, destination] of Object.entries(AREA_REDIRECTS)) {
+    const response = await fetch(`${base}${source}`, { redirect: "manual" })
     assert.equal(response.status, 308, source)
     const redirected = new URL(response.headers.get("location"), base)
     const target = new URL(destination, base)
     assert.equal(redirected.pathname, target.pathname, source)
-    if (target.searchParams.has("area"))
-      assert.equal(redirected.searchParams.get("area"), target.searchParams.get("area"), source)
-    assert.equal(redirected.searchParams.get("sid"), sid, source)
-    assert.equal(redirected.searchParams.get("tab"), target.searchParams.get("tab") ?? "messages", source)
-    canonicalPages.add(target.pathname)
+    assert.equal(redirected.searchParams.get("area"), target.searchParams.get("area"), source)
+    await response.body?.cancel()
+  }
+  for (const page of PAGES) canonicalPages.add(page)
+  for (const legacy of REMOVED_PAGE_ROUTES) {
+    const response = await fetch(base + legacy, { redirect: "manual" })
+    assert.equal(response.status, 404, legacy)
     await response.body?.cancel()
   }
   for (const page of canonicalPages) {
@@ -57,7 +71,7 @@ try {
       await response.body?.cancel()
     }
   }
-  process.stdout.write(`HTTP validation passed: ${Object.keys(PAGE_ROUTES).length} redirects, ${canonicalPages.size} canonical pages and ${REMOVED_API_ROUTES.length} removed API routes returning 404.\n`)
+  process.stdout.write(`HTTP validation passed: ${Object.keys(AREA_REDIRECTS).length} area redirects, ${canonicalPages.size} canonical pages, ${REMOVED_PAGE_ROUTES.length} removed pages and ${REMOVED_API_ROUTES.length} removed API routes returning 404.\n`)
 } finally {
   server.kill()
   if (server.exitCode === null && server.signalCode === null) await once(server, "exit")

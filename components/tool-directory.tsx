@@ -63,7 +63,7 @@ export function ToolDirectory({ initialArea = "" }: { initialArea?: string }) {
           <p>{s.homeDescription}</p>
         </div>
         <Button asChild size="sm" variant="outline">
-          <Link href="/settings/manage-environments">
+          <Link href="/configuracoes/ambientes-twilio">
             <Settings2 aria-hidden="true" className="size-3.5" />
             {s.configureEnvironment}
           </Link>

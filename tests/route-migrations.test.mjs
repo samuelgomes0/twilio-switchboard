@@ -3,25 +3,25 @@ import { existsSync, readFileSync, readdirSync } from "node:fs"
 import path from "node:path"
 import test from "node:test"
 import config from "../next.config.mjs"
-import { PAGE_ROUTES, REMOVED_API_ROUTES } from "../lib/route-migrations.mjs"
+import {
+  AREA_REDIRECTS,
+  REMOVED_API_ROUTES,
+  REMOVED_PAGE_ROUTES,
+} from "../lib/route-migrations.mjs"
 
-test("all old page URLs redirect directly to a canonical page with their tabs preserved", async () => {
+test("area roots redirect directly to the filtered overview", async () => {
   const redirects = await config.redirects()
-  assert.equal(redirects.length, Object.keys(PAGE_ROUTES).length)
+  assert.equal(redirects.length, Object.keys(AREA_REDIRECTS).length)
   for (const { source, destination, permanent } of redirects) {
-    assert.equal(destination, PAGE_ROUTES[source])
+    assert.equal(destination, AREA_REDIRECTS[source])
     assert.equal(permanent, true)
-    const url = new URL(destination, "http://localhost")
-    assert.ok(existsSync(url.pathname === "/" ? "app/page.tsx" : `app/(pages)${url.pathname}/page.tsx`), destination)
-    assert.ok(!Object.hasOwn(PAGE_ROUTES, url.pathname), "redirect must not create a chain")
+    assert.ok(existsSync("app/page.tsx"), destination)
+    assert.ok(new URL(destination, "http://localhost").pathname === "/", "redirect must not create a chain")
   }
-  assert.equal(new URL(PAGE_ROUTES["/conversations/history"], "http://localhost").searchParams.get("tab"), "messages")
-  assert.equal(new URL(PAGE_ROUTES["/taskrouter/assign-workers"], "http://localhost").searchParams.get("tab"), "skills")
 })
 
-test("legacy page and API route files no longer exist", () => {
-  for (const legacy of Object.keys(PAGE_ROUTES)) {
-    if (["/conversations", "/taskrouter", "/numbers"].includes(legacy)) continue
+test("removed page and API route files no longer exist", () => {
+  for (const legacy of REMOVED_PAGE_ROUTES) {
     assert.ok(!existsSync(`app/(pages)${legacy}/page.tsx`), `${legacy} page still exists`)
   }
   for (const legacy of REMOVED_API_ROUTES) {
@@ -29,14 +29,14 @@ test("legacy page and API route files no longer exist", () => {
   }
 })
 
-test("navigation and browser requests use canonical routes", () => {
+test("navigation and browser requests do not reference removed routes", () => {
   function inspect(directory) {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
       const filename = path.join(directory, entry.name)
       if (entry.isDirectory()) inspect(filename)
       else if (/\.tsx?$/.test(filename)) {
         const source = readFileSync(filename, "utf8")
-        for (const legacy of Object.keys(PAGE_ROUTES)) {
+        for (const legacy of [...REMOVED_PAGE_ROUTES, ...REMOVED_API_ROUTES]) {
           assert.ok(!source.includes(`"${legacy}"`) && !source.includes(`"${legacy}?`), `${filename} still references ${legacy}`)
         }
       }

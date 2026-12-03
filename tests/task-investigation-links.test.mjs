@@ -9,7 +9,7 @@ const task = { workspaceSid: sid("WS"), workflowSid: sid("WW"), attributes: "{}"
 test("investigation links carry exact resource identifiers and source environment", () => {
   const links = taskInvestigationLinks({ ...task, attributes: JSON.stringify({ conversationSid: sid("CH"), authToken: "must-not-travel" }) }, "source environment")
   const conversation = new URL(links.conversation, "http://localhost")
-  assert.equal(conversation.pathname, "/conversations/consult-by-sid")
+  assert.equal(conversation.pathname, "/conversations/consultar-conversation")
   assert.deepEqual(Object.fromEntries(conversation.searchParams), { environmentId: "source environment", sid: sid("CH") })
   assert.ok(!JSON.stringify(links).includes("must-not-travel"))
 })

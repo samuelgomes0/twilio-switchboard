@@ -28,17 +28,17 @@ interface NavItem {
 const conversationsNavItems: NavItem[] = [
   {
     label: strings.conversations.consult.title,
-    href: "/conversations/consult-by-sid",
+    href: "/conversations/consultar-conversation",
     icon: FileSearch2,
   },
   {
     label: strings.sidebar.nav.conversations.fetchByParticipant.label,
-    href: "/conversations/search-by-number",
+    href: "/conversations/conversations-por-numero",
     icon: AtSign,
   },
   {
     label: strings.sidebar.nav.conversations.close.label,
-    href: "/conversations/close-by-number",
+    href: "/conversations/encerrar-por-numero",
     icon: MessageSquareOff,
   },
 ]
@@ -46,17 +46,17 @@ const conversationsNavItems: NavItem[] = [
 const taskrouterNavItems: NavItem[] = [
   {
     label: strings.sidebar.nav.taskrouter.searchTasks.label,
-    href: "/taskrouter/search-tasks-by-sid-or-number",
+    href: "/taskrouter/consultar-task",
     icon: Search,
   },
   {
     label: strings.taskrouter.closeTasksByQueue.title,
-    href: "/taskrouter/close-tasks-by-queue",
+    href: "/taskrouter/encerrar-tasks-por-fila",
     icon: ListChecks,
   },
   {
     label: strings.taskrouter.workerManagement.title,
-    href: "/taskrouter/manage-workers",
+    href: "/taskrouter/gerenciar-workers",
     icon: Settings2,
   },
 ]
@@ -64,7 +64,7 @@ const taskrouterNavItems: NavItem[] = [
 const numbersNavItems: NavItem[] = [
   {
     label: strings.sidebar.nav.numbers.listNumbers.label,
-    href: "/numbers/list-messaging-numbers",
+    href: "/numbers/listar-senders-do-whatsapp",
     icon: Hash,
   },
 ]
@@ -72,17 +72,17 @@ const numbersNavItems: NavItem[] = [
 const configNavItems: NavItem[] = [
   {
     label: strings.sidebar.nav.config.manageEnvironments.label,
-    href: "/settings/manage-environments",
+    href: "/configuracoes/ambientes-twilio",
     icon: Settings2,
   },
   {
     label: strings.sidebar.nav.config.manageContacts.label,
-    href: "/settings/manage-contacts",
+    href: "/configuracoes/contatos-salvos",
     icon: BookUser,
   },
   {
     label: strings.sidebar.nav.config.manageVariables.label,
-    href: "/settings/manage-variables",
+    href: "/configuracoes/valores-de-autocomplete",
     icon: SlidersHorizontal,
   },
 ]
@@ -148,8 +148,8 @@ export function getNavigationTrail(pathname: string) {
       items: numbersNavItems,
     },
     {
-      href: "/settings",
-      prefix: "/settings/",
+      href: "/configuracoes",
+      prefix: "/configuracoes/",
       label: strings.sidebar.sections.settings,
       items: configNavItems,
     },

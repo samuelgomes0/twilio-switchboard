@@ -40,7 +40,7 @@ function browser(t) {
     configurable: true,
     value: {
       dispatchEvent: (event) => events.push(event.type),
-      location: { href: "http://localhost/taskrouter/manage-workers" },
+      location: { href: "http://localhost/taskrouter/gerenciar-workers" },
       history: { replaceState() {} },
     },
   })
