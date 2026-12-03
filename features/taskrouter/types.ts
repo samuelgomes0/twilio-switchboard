@@ -62,6 +62,11 @@ export interface TaskQueueListResult {
   nextPageToken: string | null
 }
 
+export interface WorkerListResult {
+  workers: { sid: string; friendlyName: string; activityName: string }[]
+  nextPageToken: string | null
+}
+
 export type CloseTasksByQueueScope = "waiting" | "assigned" | "both"
 export type CloseTaskAssignmentStatus = "pending" | "reserved" | "assigned"
 

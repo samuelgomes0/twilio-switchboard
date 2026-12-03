@@ -1,9 +1,7 @@
 "use client"
-import { ClipboardButton } from "@/components/clipboard-button"
+import { CopyableSid } from "@/components/copyable-sid"
 import { JsonBlock } from "@/components/json-block"
 import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Separator } from "@/components/ui/separator"
 import type { SearchTaskResult } from "@/features/taskrouter/types"
 import { strings } from "@/lib/strings"
 import Link from "next/link"
@@ -34,6 +32,10 @@ function formatAge(sec: number): string {
 
 type BadgeVariant =
   "success" | "warning" | "destructive" | "secondary" | "info" | "outline"
+
+export function TaskStatusBadge({ status }: { status: string }) {
+  return <Badge variant={statusVariant(status)}>{status}</Badge>
+}
 
 function statusVariant(s: string): BadgeVariant {
   if (s === "assigned") return "success"
@@ -66,101 +68,69 @@ export function TaskCard({ task }: { task: SearchTaskResult }) {
   const links = activeEnvironment
     ? taskInvestigationLinks(task, activeEnvironment.id)
     : null
+  const result = strings.taskrouter.searchTasks.result
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="flex min-w-0 flex-col gap-1">
-            <CardTitle className="text-sm leading-relaxed break-all">
-              {task.sid}
-            </CardTitle>
+    <article className="result-stack">
+      <section className="result-section">
+        <div className="result-summary">
+          <div className="result-summary-main">
+            <h2 className="result-title">
+              <CopyableSid value={task.sid} />
+            </h2>
+            <div className="flex flex-wrap gap-1.5">
+              {task.channel !== "unknown" && (
+                <Badge variant={channelVariant(task.channel)}>
+                  {channelLabel(task.channel)}
+                </Badge>
+              )}
+              <TaskStatusBadge status={task.assignmentStatus} />
+            </div>
           </div>
-          <div className="flex shrink-0 flex-wrap gap-1.5">
-            <ClipboardButton
-              value={task.sid}
-              label={strings.taskrouter.searchTasks.result.copySid}
-              copiedLabel={strings.taskrouter.searchTasks.result.sidCopied}
-            />
-            {task.channel !== "unknown" && (
-              <Badge variant={channelVariant(task.channel)}>
-                {channelLabel(task.channel)}
-              </Badge>
-            )}
-            <Badge variant={statusVariant(task.assignmentStatus)}>
-              {task.assignmentStatus}
-            </Badge>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {links && links.conversation && (
-          <nav
-            aria-label={strings.taskrouter.searchTasks.relatedResources}
-            className="flex flex-wrap gap-2"
-          >
-            {links.conversation && (
+          {links?.conversation && (
+            <nav aria-label={strings.taskrouter.searchTasks.relatedResources}>
               <Button asChild variant="outline" size="sm">
                 <Link href={links.conversation}>
                   {strings.taskrouter.searchTasks.openConversation}
                 </Link>
               </Button>
-            )}
-          </nav>
-        )}
-        <div className="grid grid-cols-1 gap-x-4 gap-y-3 text-xs sm:grid-cols-2">
+            </nav>
+          )}
+        </div>
+        <dl className="kv-list result-panel">
           <div>
-            <p className="mb-0.5 text-muted-foreground">
-              {strings.taskrouter.searchTasks.result.priority}
-            </p>
-            <p className="font-medium">{task.priority}</p>
+            <dt>{result.priority}</dt>
+            <dd>{task.priority}</dd>
           </div>
           <div>
-            <p className="mb-0.5 text-muted-foreground">
-              {strings.taskrouter.searchTasks.result.age}
-            </p>
-            <p className="font-medium">{formatAge(task.age)}</p>
+            <dt>{result.age}</dt>
+            <dd>{formatAge(task.age)}</dd>
           </div>
           {task.workflowFriendlyName && (
             <div>
-              <p className="mb-0.5 text-muted-foreground">
-                {strings.taskrouter.searchTasks.result.workflow}
-              </p>
-              <p className="font-medium">{task.workflowFriendlyName}</p>
+              <dt>{result.workflow}</dt>
+              <dd>{task.workflowFriendlyName}</dd>
             </div>
           )}
           {task.taskQueueFriendlyName && (
             <div>
-              <p className="mb-0.5 text-muted-foreground">
-                {strings.taskrouter.searchTasks.result.queue}
-              </p>
-              <p className="font-medium">{task.taskQueueFriendlyName}</p>
+              <dt>{result.queue}</dt>
+              <dd>{task.taskQueueFriendlyName}</dd>
             </div>
           )}
-        </div>
-
-        <Separator />
-
-        <div className="grid grid-cols-1 gap-x-4 gap-y-3 text-xs sm:grid-cols-2">
           <div>
-            <p className="mb-0.5 text-muted-foreground">
-              {strings.taskrouter.searchTasks.result.dateCreated}
-            </p>
-            <p className="font-medium">{formatDate(task.dateCreated)}</p>
+            <dt>{result.dateCreated}</dt>
+            <dd>{formatDate(task.dateCreated)}</dd>
           </div>
-        </div>
+        </dl>
+      </section>
 
-        <Separator />
-
-        <div>
-          <p className="mb-1.5 text-xs text-muted-foreground">
-            {strings.taskrouter.searchTasks.result.attributes}
-          </p>
-          <JsonBlock
-            value={task.attributes}
-            className="max-h-64 overflow-x-auto overflow-y-auto rounded-md px-3 py-2 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap"
-          />
-        </div>
-      </CardContent>
-    </Card>
+      <section className="result-section">
+        <h3 className="result-heading">{result.attributes}</h3>
+        <JsonBlock
+          value={task.attributes}
+          className="max-h-80 overflow-y-auto rounded-xl border border-border p-4 font-mono text-xs leading-relaxed"
+        />
+      </section>
+    </article>
   )
 }

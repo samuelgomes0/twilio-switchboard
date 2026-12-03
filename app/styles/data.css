@@ -247,11 +247,6 @@
   .numbers-table th {
     background: var(--surface-1);
   }
-  .conversation-details-grid {
-    display: grid;
-    gap: 1rem;
-    align-items: start;
-  }
 
   [data-slot="card"] {
     min-width: 0;
@@ -330,9 +325,246 @@
     opacity: 0.5;
   }
 
+  /* Resultados em painel lateral: seções empilhadas, painel único com linhas
+     separadas por divisor (sem cards aninhados nem rolagem interna). */
+  /* Resultado de consulta: bloco na própria página, abaixo do painel de comando. */
+  .result-region {
+    display: grid;
+    gap: 1.5rem;
+    margin-block: var(--space-section);
+    min-width: 0;
+  }
+
+  /* Lista + detalhe: itens encontrados à esquerda, item selecionado à direita. */
+  .master-detail {
+    display: grid;
+    gap: 1rem;
+    align-items: start;
+    min-width: 0;
+  }
+  .master-list {
+    display: flex;
+    flex-direction: column;
+    max-height: 20rem;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    background: var(--surface-1);
+  }
+  .master-list-header {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    color: var(--muted-foreground);
+  }
+  .master-list ul {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+  }
+  .master-list-footer {
+    display: flex;
+    justify-content: center;
+    padding: 0.5rem;
+    border-top: 1px solid var(--border);
+  }
+  .master-list li + li {
+    border-top: 1px solid var(--border);
+  }
+  .master-item {
+    display: grid;
+    gap: 0.125rem;
+    width: 100%;
+    min-height: 3.5rem;
+    padding: 0.75rem 1rem;
+    text-align: left;
+    transition: background-color var(--duration-instant);
+  }
+  .master-item:hover {
+    background: var(--surface-2);
+  }
+  .master-item[aria-current="true"] {
+    background: var(--surface-2);
+  }
+  .master-item:focus-visible {
+    outline-offset: -2px;
+  }
+  .master-item-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .master-item-title {
+    min-width: 0;
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+  .master-item-meta {
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    color: var(--foreground-tertiary);
+  }
+  .master-detail-pane {
+    min-width: 0;
+    scroll-margin-top: 1rem;
+  }
+  .result-stack {
+    display: grid;
+    gap: 1.5rem;
+    min-width: 0;
+  }
+  .result-section {
+    display: grid;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+  .result-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+  }
+  .result-count {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--foreground-tertiary);
+    font-variant-numeric: tabular-nums;
+  }
+  .result-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+  }
+  .result-summary-main {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+    flex: 1 1 16rem;
+  }
+  .result-title {
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 0.875rem;
+    line-height: 1.375rem;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+  .copyable-sid {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 100%;
+    margin-inline-start: -0.5rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: var(--radius-md);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--duration-fast);
+  }
+  .copyable-sid:hover {
+    background: var(--surface-2);
+  }
+  .copyable-sid-value {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .copyable-sid-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.25rem;
+    font-family: var(--font-geist-sans), sans-serif;
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--foreground-tertiary);
+    transition: color var(--duration-fast);
+  }
+  .copyable-sid:hover .copyable-sid-icon {
+    color: var(--foreground);
+  }
+  .result-panel {
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    background: var(--surface-1);
+  }
+  .result-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .result-list > li + li {
+    border-top: 1px solid var(--border);
+  }
+  .result-item {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0.875rem 1rem;
+  }
+  .result-item-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .result-item-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  /* Pares rótulo/valor: rótulo à esquerda, valor à direita, linhas divididas */
+  .kv-list {
+    margin: 0;
+  }
+  .kv-list > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.125rem 1rem;
+    padding: 0.625rem 1rem;
+  }
+  .kv-list > div + div {
+    border-top: 1px solid var(--border);
+  }
+  .kv-list dt {
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    color: var(--foreground-secondary);
+  }
+  .kv-list dd {
+    margin: 0;
+    min-width: 0;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    overflow-wrap: anywhere;
+  }
+  .kv-list dd.is-mono {
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 0.8125rem;
+  }
+  .result-item .kv-list > div {
+    padding-inline: 0;
+  }
+
   .json-block {
     background: var(--surface-1);
     color: var(--foreground-secondary);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
   .json-block [data-json-token="key"] {
     color: var(--info);
@@ -345,7 +577,28 @@
   }
 }
 
+@media (min-width: 48rem) {
+  /* A lista acompanha a altura do painel de detalhe; size containment impede que
+     os itens (centenas) aumentem a linha, então ela rola por dentro. */
+  .master-list {
+    align-self: stretch;
+    contain: size;
+    min-height: 20rem;
+    max-height: none;
+  }
+  .master-detail {
+    align-items: stretch;
+    grid-template-columns: minmax(15rem, 19rem) minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+}
 @media (min-width: 40rem) {
+  .kv-list > div {
+    grid-template-columns: 10rem minmax(0, 1fr);
+  }
+  .result-item .kv-list > div {
+    grid-template-columns: 7rem minmax(0, 1fr);
+  }
   .tool-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -353,9 +606,6 @@
 @media (min-width: 80rem) {
   .tool-list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .conversation-details-grid {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   }
 }
 

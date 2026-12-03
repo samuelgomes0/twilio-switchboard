@@ -10,6 +10,7 @@ import {
   sortParticipantConversations,
 } from "@/features/conversations/lib/search-participant-pages"
 import type { CloseConversationResult } from "@/features/conversations/types"
+import { cachedPost } from "@/lib/session-cache"
 import { strings } from "@/lib/strings"
 
 interface SearchEnvironment {
@@ -48,17 +49,16 @@ export function useParticipantSearch(environment: SearchEnvironment | null) {
     try {
       const conversations = await searchParticipantPages(
         async (pageToken) => {
-          const response = await fetch("/api/conversations/search-by-number", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
+          const response = await cachedPost(
+            "/api/conversations/search-by-number",
+            {
               address: `whatsapp:+55${phone}`,
               pageToken,
               accountSid: environment.accountSid,
               authToken: environment.authToken,
-            }),
-            signal: controller.signal,
-          })
+            },
+            controller.signal
+          )
           if (!response.ok) throw new Error("Participant search failed")
           return (await response.json()) as ParticipantConversationPage
         },

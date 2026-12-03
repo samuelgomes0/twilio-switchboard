@@ -7,6 +7,7 @@ import type {
 } from "@/features/conversations/types"
 import type { TwilioEnvironment } from "@/features/environments/storage"
 import { strings } from "@/lib/strings"
+import { cachedPost } from "@/lib/session-cache"
 import * as React from "react"
 
 // The parent remounts this query when the SID, environment or refresh changes.
@@ -35,12 +36,11 @@ export function useConversationQuery(
     async function loadDetails() {
       setDetailsError(null)
       try {
-        const response = await fetch("/api/conversations/get-details-by-sid", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sid, accountSid, authToken }),
-          signal: controller.signal,
-        })
+        const response = await cachedPost(
+          "/api/conversations/get-details-by-sid",
+          { sid, accountSid, authToken },
+          controller.signal
+        )
         if (!response.ok) throw new Error()
         const result = (await response.json()) as FetchResponse
         if (!controller.signal.aborted) setDetails(result)
@@ -59,12 +59,11 @@ export function useConversationQuery(
     async function loadMessages() {
       setMessagesError(null)
       try {
-        const response = await fetch("/api/conversations/get-messages-by-sid", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sid, accountSid, authToken }),
-          signal: controller.signal,
-        })
+        const response = await cachedPost(
+          "/api/conversations/get-messages-by-sid",
+          { sid, accountSid, authToken },
+          controller.signal
+        )
         if (!response.ok) throw new Error()
         const result = (await response.json()) as ConversationHistoryResponse
         if (!controller.signal.aborted) setMessages(result)

@@ -1,5 +1,6 @@
 "use client"
 
+import { cachedPost, invalidateCache } from "@/lib/session-cache"
 import * as React from "react"
 
 import { ActionButton } from "@/components/action-button"
@@ -59,16 +60,15 @@ export function EnvironmentWorkspacePicker({
     setLoading(true)
     setError(null)
     try {
-      const response = await fetch("/api/taskrouter/workspaces/list", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: controller.signal,
-        body: JSON.stringify({
+      const response = await cachedPost(
+        "/api/taskrouter/workspaces/list",
+        {
           accountSid: accountSid.trim(),
           authToken: authToken.trim(),
           ...(pageToken ? { pageToken } : {}),
-        }),
-      })
+        },
+        controller.signal
+      )
       const result = (await response.json()) as Partial<WorkspaceListResult>
       if (controller.signal.aborted) return
       if (
@@ -106,7 +106,9 @@ export function EnvironmentWorkspacePicker({
 
   return (
     <div className="min-w-0 space-y-2">
-      <Label htmlFor={workspaces ? `${id}-choices` : undefined}>{labels.label}</Label>
+      <Label htmlFor={workspaces ? `${id}-choices` : undefined}>
+        {labels.label}
+      </Label>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
         {workspaces ? (
           <Select
@@ -156,7 +158,10 @@ export function EnvironmentWorkspacePicker({
           disabled={!credentialsReady || loading}
           aria-busy={loading}
           aria-describedby={credentialsReady ? undefined : `${id}-needs`}
-          onClick={() => void load()}
+          onClick={() => {
+            invalidateCache("/api/taskrouter/workspaces/")
+            void load()
+          }}
         >
           {workspaces ? labels.refresh : labels.list}
         </ActionButton>

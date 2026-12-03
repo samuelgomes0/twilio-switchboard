@@ -1,6 +1,7 @@
 "use client"
 
-import { ResultReopenBar, ResultSheet } from "@/components/result-sheet"
+import { cachedPost, invalidateCache } from "@/lib/session-cache"
+import { ResultRegion } from "@/components/result-region"
 import { PageHeader } from "@/components/page-header"
 
 import { ActionBar } from "@/components/action-bar"
@@ -73,7 +74,6 @@ function SortIcon({
 export function ListNumbersForm() {
   const { activeEnvironment } = useEnvironment()
   const [loading, setLoading] = React.useState(false)
-  const [sheetOpen, setSheetOpen] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [warning, setWarning] = React.useState<string | null>(null)
   const [results, setResults] = React.useState<NumberRecord[] | null>(null)
@@ -87,7 +87,6 @@ export function ListNumbersForm() {
 
   async function runFetch() {
     if (!activeEnvironment || abortRef.current) return
-    setSheetOpen(true)
     setLoading(true)
     setError(null)
     setWarning(null)
@@ -96,15 +95,14 @@ export function ListNumbersForm() {
     abortRef.current = controller
 
     try {
-      const res = await fetch("/api/numbers/list-messaging-numbers", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const res = await cachedPost(
+        "/api/numbers/list-messaging-numbers",
+        {
           accountSid: activeEnvironment.accountSid,
           authToken: activeEnvironment.authToken,
-        }),
-        signal: controller.signal,
-      })
+        },
+        controller.signal
+      )
       const json = (await res.json()) as Partial<NumberListResult> & {
         error?: string
       }
@@ -249,220 +247,216 @@ export function ListNumbersForm() {
         </p>
       )}
 
-      <ResultReopenBar
-        visible={!sheetOpen && (loading || results !== null || !!error)}
-        onReopen={() => setSheetOpen(true)}
-      />
-      <ResultSheet
-        open={sheetOpen}
-        onOpenChange={setSheetOpen}
-        title={s.title}
-        description={activeEnvironment?.name}
-      >
-        {/* Loading */}
-        {loading && (
-          <div
-            role="status"
-            className="flex items-center gap-2 text-sm text-muted-foreground"
-          >
-            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-            {strings.common.processing}
-          </div>
-        )}
-
-        {/* Error */}
-        {error && (
-          <div
-            role="alert"
-            className="rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive"
-          >
-            {error}
-          </div>
-        )}
-
-        {warning && (
-          <div
-            role="status"
-            className="rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning"
-          >
-            {warning}
-          </div>
-        )}
-
-        {/* Results */}
-        {displayedResults !== null && (
-          <div className="space-y-4">
-            {/* Controls */}
-            <div className="space-y-3">
-              <div className="pill-group">
-                {SERVICE_FILTER_OPTIONS.map((opt) => (
-                  <button
-                    aria-pressed={serviceFilter === opt.value}
-                    key={opt.value}
-                    type="button"
-                    onClick={() => setServiceFilter(opt.value)}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-
-              <InputActions>
-                <div className="w-full min-w-0 sm:flex-1">
-                  <SearchInput
-                    aria-label={s.table.searchLabel}
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder={s.table.searchPlaceholder}
-                  />
-                </div>
-                <ActionBar>
-                  <ActionButton
-                    action="refresh"
-                    onClick={() => void runFetch()}
-                  >
-                    {strings.common.refresh}
-                  </ActionButton>
-                  <DropdownMenuRoot>
-                    <DropdownMenuTrigger asChild>
-                      <ActionButton action="export" type="button">
-                        {s.table.export}
-                        <ChevronDown className="size-3.5" />
-                      </ActionButton>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onSelect={exportCsv}>
-                        {s.table.exportCsv}
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onSelect={exportExcel}>
-                        {s.table.exportExcel}
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenuRoot>
-                </ActionBar>
-              </InputActions>
+      {(loading || results !== null || !!error) && (
+        <ResultRegion>
+          {/* Loading */}
+          {loading && (
+            <div
+              role="status"
+              className="flex items-center gap-2 text-sm text-muted-foreground"
+            >
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              {strings.common.processing}
             </div>
+          )}
 
-            <p className="text-xs text-muted-foreground">
-              {strings.interface.exportScope}
-            </p>
-            {/* Count */}
-            <p className="text-xs text-muted-foreground">
-              {isFiltered
-                ? s.table.countFiltered(
-                    displayedResults.length,
-                    results!.length
-                  )
-                : s.table.count(displayedResults.length)}
-            </p>
+          {/* Error */}
+          {error && (
+            <div
+              role="alert"
+              className="rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+            >
+              {error}
+            </div>
+          )}
 
-            {/* Table */}
-            {displayedResults.length === 0 ? (
-              <div className="rounded-lg border border-border py-10 text-center">
-                <p className="text-sm text-muted-foreground">
-                  {results!.length === 0
-                    ? s.table.empty
-                    : s.table.emptyFiltered}
-                </p>
-              </div>
-            ) : (
-              <div className="overflow-hidden rounded-lg bg-card">
-                <div className="max-h-[min(60svh,36rem)] overflow-auto">
-                  <table className="numbers-table w-full text-sm">
-                    <caption className="sr-only">{s.title}</caption>
-                    <thead className="sticky top-0 z-10 border-b border-border bg-surface-subtle">
-                      <tr>
-                        <th
-                          scope="col"
-                          aria-sort={
-                            sortField === "friendlyName"
-                              ? sortDir === "asc"
-                                ? "ascending"
-                                : "descending"
-                              : "none"
-                          }
-                          className="px-4 py-3 text-left"
-                        >
-                          <button
-                            type="button"
-                            onClick={() => toggleSort("friendlyName")}
-                            className="flex items-center gap-1 text-xs font-semibold tracking-normal text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-                          >
-                            {s.table.colMark}
-                            <SortIcon
-                              field="friendlyName"
-                              current={sortField}
-                              dir={sortDir}
-                            />
-                          </button>
-                        </th>
-                        <th scope="col" className="px-4 py-3 text-left">
-                          <span className="text-xs font-semibold tracking-normal text-muted-foreground">
-                            {s.table.colNumber}
-                          </span>
-                        </th>
-                        <th
-                          scope="col"
-                          aria-sort={
-                            sortField === "service"
-                              ? sortDir === "asc"
-                                ? "ascending"
-                                : "descending"
-                              : "none"
-                          }
-                          className="px-4 py-3 text-left"
-                        >
-                          <button
-                            type="button"
-                            onClick={() => toggleSort("service")}
-                            className="flex items-center gap-1 text-xs font-semibold tracking-normal text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-                          >
-                            {s.table.colService}
-                            <SortIcon
-                              field="service"
-                              current={sortField}
-                              dir={sortDir}
-                            />
-                          </button>
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {displayedResults.map((row) => (
-                        <tr
-                          key={row.id}
-                          className="border-b border-border transition-colors last:border-0 hover:bg-muted/30"
-                        >
-                          <td className="px-4 py-4">
-                            <p className="font-medium">{row.friendlyName}</p>
-                            <p className="mt-0.5 font-mono text-xs text-muted-foreground">
-                              {row.id}
-                            </p>
-                          </td>
-                          <td className="px-4 py-4 font-mono text-sm">
-                            {row.phoneNumber}
-                          </td>
-                          <td className="px-4 py-3">
-                            <Badge
-                              variant={
-                                row.service === "Conversations"
-                                  ? "success"
-                                  : "secondary"
-                              }
-                            >
-                              {serviceLabel(row.service)}
-                            </Badge>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+          {warning && (
+            <div
+              role="status"
+              className="rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning"
+            >
+              {warning}
+            </div>
+          )}
+
+          {/* Results */}
+          {displayedResults !== null && (
+            <div className="space-y-4">
+              {/* Controls */}
+              <div className="space-y-3">
+                <div className="pill-group">
+                  {SERVICE_FILTER_OPTIONS.map((opt) => (
+                    <button
+                      aria-pressed={serviceFilter === opt.value}
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setServiceFilter(opt.value)}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
                 </div>
+
+                <InputActions>
+                  <div className="w-full min-w-0 sm:flex-1">
+                    <SearchInput
+                      aria-label={s.table.searchLabel}
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder={s.table.searchPlaceholder}
+                    />
+                  </div>
+                  <ActionBar>
+                    <ActionButton
+                      action="refresh"
+                      onClick={() => {
+                        invalidateCache("/api/numbers/")
+                        void runFetch()
+                      }}
+                    >
+                      {strings.common.refresh}
+                    </ActionButton>
+                    <DropdownMenuRoot>
+                      <DropdownMenuTrigger asChild>
+                        <ActionButton action="export" type="button">
+                          {s.table.export}
+                          <ChevronDown className="size-3.5" />
+                        </ActionButton>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onSelect={exportCsv}>
+                          {s.table.exportCsv}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={exportExcel}>
+                          {s.table.exportExcel}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenuRoot>
+                  </ActionBar>
+                </InputActions>
               </div>
-            )}
-          </div>
-        )}
-      </ResultSheet>
+
+              <p className="text-sm text-muted-foreground">
+                {strings.interface.exportScope}
+              </p>
+              {/* Count */}
+              <p className="text-sm text-muted-foreground" aria-live="polite">
+                {isFiltered
+                  ? s.table.countFiltered(
+                      displayedResults.length,
+                      results!.length
+                    )
+                  : s.table.count(displayedResults.length)}
+              </p>
+
+              {/* Table */}
+              {displayedResults.length === 0 ? (
+                <div className="rounded-lg border border-border py-10 text-center">
+                  <p className="text-sm text-muted-foreground">
+                    {results!.length === 0
+                      ? s.table.empty
+                      : s.table.emptyFiltered}
+                  </p>
+                </div>
+              ) : (
+                <div className="result-panel">
+                  <div className="overflow-x-auto">
+                    <table className="numbers-table w-full text-sm">
+                      <caption className="sr-only">{s.title}</caption>
+                      <thead className="border-b border-border">
+                        <tr>
+                          <th
+                            scope="col"
+                            aria-sort={
+                              sortField === "friendlyName"
+                                ? sortDir === "asc"
+                                  ? "ascending"
+                                  : "descending"
+                                : "none"
+                            }
+                            className="px-4 py-3 text-left"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => toggleSort("friendlyName")}
+                              className="flex items-center gap-1 text-xs font-semibold tracking-normal text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                            >
+                              {s.table.colMark}
+                              <SortIcon
+                                field="friendlyName"
+                                current={sortField}
+                                dir={sortDir}
+                              />
+                            </button>
+                          </th>
+                          <th scope="col" className="px-4 py-3 text-left">
+                            <span className="text-xs font-semibold tracking-normal text-muted-foreground">
+                              {s.table.colNumber}
+                            </span>
+                          </th>
+                          <th
+                            scope="col"
+                            aria-sort={
+                              sortField === "service"
+                                ? sortDir === "asc"
+                                  ? "ascending"
+                                  : "descending"
+                                : "none"
+                            }
+                            className="px-4 py-3 text-left"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => toggleSort("service")}
+                              className="flex items-center gap-1 text-xs font-semibold tracking-normal text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                            >
+                              {s.table.colService}
+                              <SortIcon
+                                field="service"
+                                current={sortField}
+                                dir={sortDir}
+                              />
+                            </button>
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {displayedResults.map((row) => (
+                          <tr
+                            key={row.id}
+                            className="border-b border-border transition-colors last:border-0 hover:bg-accent"
+                          >
+                            <td className="px-4 py-4">
+                              <p className="font-medium">{row.friendlyName}</p>
+                              <p className="mt-0.5 font-mono text-xs text-muted-foreground">
+                                {row.id}
+                              </p>
+                            </td>
+                            <td className="px-4 py-4 font-mono text-sm whitespace-nowrap">
+                              {row.phoneNumber}
+                            </td>
+                            <td className="px-4 py-4">
+                              <Badge
+                                variant={
+                                  row.service === "Conversations"
+                                    ? "success"
+                                    : "secondary"
+                                }
+                              >
+                                {serviceLabel(row.service)}
+                              </Badge>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </ResultRegion>
+      )}
     </div>
   )
 }

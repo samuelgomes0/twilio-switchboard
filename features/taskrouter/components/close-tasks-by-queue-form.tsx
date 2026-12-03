@@ -1,5 +1,6 @@
 "use client"
 
+import { invalidateCache } from "@/lib/session-cache"
 import { Loader2, ListChecks } from "lucide-react"
 import Link from "next/link"
 import * as React from "react"
@@ -275,6 +276,7 @@ export function CloseTasksByQueueForm() {
     const controller = new AbortController()
     abortRef.current = controller
     try {
+      invalidateCache("/api/taskrouter/")
       const response = await fetch("/api/taskrouter/close-tasks-by-queue", {
         method: "POST",
         signal: controller.signal,

@@ -31,6 +31,10 @@ Gerenciar Workers abre em modo individual por padrão. A alternância entre Work
 
 O campo opcional `level` de `POST /api/taskrouter/add-skill-to-workers` aceita números finitos entre 0 e 5, inclusive, e mantém a compatibilidade com strings numéricas não vazias na mesma faixa. Zero grava o nível zero. Omissão ou `null` mantém o nível existente. Tipos inválidos e valores fora da faixa retornam `400` antes da criação do cliente Twilio.
 
+## Busca de Worker (Gerenciar workers)
+
+O campo de identificador lista os Workers do Workspace vinculado ao ambiente ativo, com o mesmo comportamento da lista de filas: a primeira página carrega ao abrir, a busca filtra de imediato os resultados carregados e, após uma pausa na digitação, percorre as páginas seguintes sequencialmente. O texto digitado continua valendo como identificador (SID ou nome amigável); escolher um item preenche o SID. `POST /api/taskrouter/workers/list` recebe credenciais, `workspaceSid` e `pageToken` opcional de até 2.048 caracteres, e responde `{ workers: [{ sid, friendlyName, activityName }], nextPageToken }`, com até 50 Workers.
+
 ## Encerrar tasks por fila
 
 A ferramenta usa o Workspace vinculado ao ambiente ativo. Ao abrir a lista de filas, a ferramenta carrega a primeira página. A busca filtra de imediato os resultados carregados e, após uma pausa na digitação, percorre páginas adicionais sequencialmente para encontrar filas ainda não carregadas. `POST /api/taskrouter/queues/list` recebe credenciais, `workspaceSid` e `pageToken` opcional de até 2.048 caracteres. Cada resposta contém `{ queues: [{ sid, friendlyName }], nextPageToken }`, com até 50 filas.
@@ -49,7 +53,7 @@ O SSE informa o resultado por Task com `id`, `status`, `messageStatus` e `reason
 - Consultas por telefone, Task, Worker e listagem de senders executam diretamente, sem confirmação intermediária. Alterações remotas continuam exigindo confirmação.
 - A busca de Worker usa SID ou nome amigável exato (`friendlyName`), sem consultar o atributo `email`. Um e-mail só funciona se for o nome amigável; para nomes repetidos, use SID. A configuração de plugins mantém o contrato de SID ou e-mail usado como nome amigável.
 - Resultados de Tasks oferecem links para o Conversation identificado nos atributos `conversationSid`, `conversation_id` ou `channelSid`,. Somente SIDs válidos geram links; nenhuma relação é inferida de outros campos.
-- Participantes de Conversations com endereço telefônico oferecem uma busca de Tasks com o telefone preenchido. A consulta usa o Workspace vinculado ao ambiente ativo e requer ação do usuário; não há busca automática nem garantia de correspondência única.
+- O resultado de uma Conversation oferece uma busca de Tasks com o telefone preenchido quando algum participante tem endereço telefônico (usa o primeiro). A consulta usa o Workspace vinculado ao ambiente ativo e requer ação do usuário; não há busca automática nem garantia de correspondência única.
 - Os novos links entre ferramentas carregam `environmentId` com os identificadores do recurso. Se o ambiente selecionado for diferente, os campos não são reaproveitados e nenhuma consulta inicial é disparada por esse contexto. Links antigos sem `environmentId` mantêm o comportamento anterior. Credenciais nunca vão na URL.
 - A listagem e as exportações de Numbers identificam Programmable Chat como estimativa, sem alterar a deduplicação ou o escopo dos resultados exportados.
 

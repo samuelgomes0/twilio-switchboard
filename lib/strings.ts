@@ -18,6 +18,8 @@ export const strings = {
     storageLabel: "Armazenamento",
     environmentSelectedHint:
       "As próximas operações usam este ambiente. Revise o destino antes de confirmar alterações.",
+    copyHint: "Clique para copiar o SID",
+    copied: "Copiado!",
     copyFailed:
       "Não foi possível copiar. Selecione o identificador e tente novamente.",
     breadcrumb: "Caminho de navegação",
@@ -72,12 +74,8 @@ export const strings = {
     discard:
       "Há preenchimento ou uma operação em andamento nesta página. Sair pode descartar dados e interromper o acompanhamento. Deseja sair?",
   },
-  resultSheet: {
-    title: "Resultado da consulta",
-    close: "Fechar",
-    closeIcon: "Fechar painel",
-    reopen: "Ver resultado",
-    ready: "Resultado da última consulta disponível.",
+  resultRegion: {
+    label: "Resultado da consulta",
   },
   operationSheet: {
     title: {
@@ -301,12 +299,13 @@ export const strings = {
       title: "Consultar Conversation",
       subtitle:
         "Veja detalhes, participantes e mensagens de um Conversation pelo SID.",
-      details: "Detalhes",
-      messages: "Mensagens",
+      details: "Atributos",
+      messages: "Histórico",
       tabs: "Informações do Conversation",
       result: "Resultado da consulta",
       retry: "Tentar novamente",
       sidLabel: "Conversation SID",
+      stateLabel: "Estado",
       active: "Ativa",
       inactive: "Inativa",
       closed: "Encerrada",
@@ -333,13 +332,6 @@ export const strings = {
         dateCreated: "Criada em",
         dateUpdated: "Atualizada em",
         attributes: "Atributos",
-        participants: "Participantes",
-        noParticipants: "Nenhum participante encontrado",
-        type: "Tipo",
-        address: "Endereço",
-        proxy: "Proxy",
-        added: "Adicionado:",
-        updated: "Atualizado:",
         messagingServiceSid: "Messaging Service SID",
       },
     },
@@ -496,8 +488,8 @@ export const strings = {
         dateUpdated: "Atualizada:",
         identity: "Identidade:",
         loadMore: "Exibir mais",
-        consultConversation: "Consultar Conversation",
       },
+      listLabel: "Conversations encontradas",
       history: {
         item: (n: number) => `${n} conversa(s)`,
       },
@@ -874,6 +866,9 @@ export const strings = {
         itemErrors: (n: number) => ` — ${n} erro(s)`,
       },
     },
+    workerList: {
+      loadFailed: "Não foi possível listar os Workers do Workspace.",
+    },
     fetchWorker: {
       breadcrumb: "Detalhes do Worker",
       title: "Detalhes do Worker",
@@ -881,6 +876,17 @@ export const strings = {
         "Veja atividade, skills e atributos de um Worker por SID ou nome amigável.",
       workspaceSidLabel: "Workspace SID",
       identifierLabel: "Worker SID ou nome amigável",
+      picker: {
+        loading: "Buscando Workers…",
+        choose: "Workers do Workspace",
+        option: (name: string, sid: string) =>
+          name ? `${name} · ${sid}` : sid,
+        empty: "Nenhum Worker neste Workspace.",
+        noMatch:
+          "Nenhum Worker listado corresponde. Você ainda pode buscar pelo texto digitado.",
+        retry: "Tentar novamente",
+        loadError: "Não foi possível buscar os Workers.",
+      },
       result: {
         skills: "Skills",
         level: (n: number) => `nível ${n}`,
@@ -891,6 +897,7 @@ export const strings = {
       },
     },
     searchTasks: {
+      listLabel: "Tasks encontradas",
       openConversation: "Consultar Conversation vinculado",
       relatedResources: "Continuar investigação",
       log: {
@@ -934,8 +941,6 @@ export const strings = {
         channelVoice: "Voz",
         channelWhatsapp: "WhatsApp",
         channelUnknown: "Desconhecido",
-        copySid: "Copiar SID",
-        sidCopied: "Copiado!",
       },
       history: {
         itemPhone: (n: number) => `${n} task(s)`,

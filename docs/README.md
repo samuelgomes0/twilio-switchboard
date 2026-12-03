@@ -6,7 +6,7 @@
 | --- | --- |
 | [`arquitetura.md`](arquitetura.md) | entender camadas, fluxo de requisição, credenciais, persistência no navegador e decisões |
 | [`contratos-funcionais.md`](contratos-funcionais.md) | alterar uma API, limite ou regra de negócio (SSE, TaskRouter, encerramento por fila, escritas destrutivas) |
-| [`interface.md`](interface.md) | alterar navegação, formulários, sheets ou fluxos de confirmação |
+| [`interface.md`](interface.md) | alterar navegação, formulários, resultados de consulta, sheets de operação ou fluxos de confirmação |
 | [`design-system.md`](design-system.md) | qualquer mudança visual: tokens, componentes, layout, tema, acessibilidade |
 | [`testes.md`](testes.md) | rodar a suíte, os scripts de browser ou validar uma mudança |
 | [`../AGENTS.md`](../AGENTS.md) | regras de contribuição para agentes de IA |

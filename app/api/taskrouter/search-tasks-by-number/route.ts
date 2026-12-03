@@ -3,7 +3,10 @@ import { searchTasks } from "@/features/taskrouter/lib/search-tasks"
 import { fromTwilioError, toApiResponse } from "@/lib/errors"
 import { getTwilioClient } from "@/lib/twilio-client"
 import { NextRequest } from "next/server"
-import { parseTwilioCredentials, readJsonObject } from "@/lib/request-validation"
+import {
+  parseTwilioCredentials,
+  readJsonObject,
+} from "@/lib/request-validation"
 
 export async function POST(req: NextRequest) {
   const body = await readJsonObject(req)
@@ -15,7 +18,10 @@ export async function POST(req: NextRequest) {
   }
   const credentials = parseTwilioCredentials(body)
   if (!credentials) {
-    return Response.json({ error: strings.common.validation.invalidCredentials }, { status: 400 })
+    return Response.json(
+      { error: strings.common.validation.invalidCredentials },
+      { status: 400 }
+    )
   }
 
   const workspaceSid =
@@ -37,7 +43,11 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  if (!/^(?:whatsapp:)?\+?[1-9]\d{7,14}$/.test(phoneNumber.replace(/[\s().-]/g, ""))) {
+  if (
+    !/^(?:whatsapp:)?\+?[1-9]\d{7,14}$/.test(
+      phoneNumber.replace(/[\s().-]/g, "")
+    )
+  ) {
     return Response.json(
       { error: strings.common.validation.invalidPhone },
       { status: 400 }

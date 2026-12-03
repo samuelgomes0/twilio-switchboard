@@ -7,14 +7,12 @@ import { PageHeader } from "@/components/page-header"
 import { ActionButton } from "@/components/action-button"
 
 import { NoEnvironmentSelected } from "@/components/no-environment-selected"
-import { FileSearch2, Loader2 } from "lucide-react"
-import Link from "next/link"
+import { Loader2 } from "lucide-react"
 import * as React from "react"
 
 import { ContactInput } from "@/components/contact-input"
-import { ResultReopenBar, ResultSheet } from "@/components/result-sheet"
+import { ResultRegion } from "@/components/result-region"
 import { RecentHistory, RecentHistoryItem } from "@/components/recent-history"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { FetchByParticipantResultsSkeleton } from "@/features/conversations/components/fetch-by-participant-skeleton"
 import { useParticipantSearch } from "@/features/conversations/components/use-participant-search"
@@ -27,7 +25,9 @@ import {
   readHistory,
 } from "@/lib/operation-history"
 import { strings } from "@/lib/strings"
-import { CloseConversationButton } from "@/features/conversations/components/close-conversation-button"
+import { ConversationResult } from "@/features/conversations/components/conversation-result"
+import { shortSid } from "@/lib/short-sid"
+import { ConversationStateBadge } from "@/features/conversations/components/conversation-state-badge"
 
 type StateFilter = "all" | "active" | "inactive" | "closed"
 
@@ -60,15 +60,6 @@ function formatDate(d: Date | null | string): string {
     hour: "2-digit",
     minute: "2-digit",
   })
-}
-
-type StateVariant = "success" | "warning" | "secondary" | "outline"
-
-function stateVariant(state: string): StateVariant {
-  if (state === "active") return "success"
-  if (state === "inactive") return "warning"
-  if (state === "closed") return "secondary"
-  return "outline"
 }
 
 const STATE_OPTIONS: { value: StateFilter; label: string }[] = [
@@ -114,8 +105,9 @@ function ParticipantSearchForm() {
     updateConversation,
   } = useParticipantSearch(activeEnvironment)
   const [visibleCount, setVisibleCount] = React.useState(20)
-  const [sheetOpen, setSheetOpen] = React.useState(false)
-  const [searchedPhone, setSearchedPhone] = React.useState("")
+  const [selectedSid, setSelectedSid] = React.useState<string | null>(null)
+  const [detailRevision, setDetailRevision] = React.useState(0)
+  const detailRef = React.useRef<HTMLDivElement>(null)
   const [history, setHistory] = useBrowserState<HistoryEntry[]>(
     () => (historyKey ? readHistory<HistoryEntry>(historyKey) : []),
     [],
@@ -130,8 +122,6 @@ function ParticipantSearchForm() {
   ) {
     if (loading || !activeEnvironment || !PHONE_RE.test(requestedPhone)) return
     setVisibleCount(20)
-    setSearchedPhone(requestedPhone)
-    setSheetOpen(true)
     const conversations = await search(requestedPhone)
     if (!conversations) return
     const entry: HistoryEntry = {
@@ -172,18 +162,25 @@ function ParticipantSearchForm() {
       (conversation) => conversation.conversationState === "active"
     ).length ?? 0
   )
+  const shownResults = filteredResults?.slice(0, displayedCount) ?? []
+  const selected =
+    shownResults.find((pc) => pc.conversationSid === selectedSid) ??
+    shownResults[0]
+  function selectConversation(sid: string) {
+    setSelectedSid(sid)
+    // On narrow screens the detail stacks below the list; bring it into view.
+    detailRef.current?.scrollIntoView({ block: "nearest" })
+  }
   const loadMoreButton =
     filteredResults && filteredResults.length > displayedCount ? (
-      <div className="flex justify-center py-3">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => setVisibleCount(displayedCount + 20)}
-        >
-          {strings.conversations.fetchByParticipant.results.loadMore}
-        </Button>
-      </div>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => setVisibleCount(displayedCount + 20)}
+      >
+        {strings.conversations.fetchByParticipant.results.loadMore}
+      </Button>
     ) : null
 
   return (
@@ -269,163 +266,125 @@ function ParticipantSearchForm() {
         />
       </LookupForm>
 
-      <ResultReopenBar
-        visible={!sheetOpen && (loading || results !== null || !!error)}
-        onReopen={() => setSheetOpen(true)}
-      />
-      <ResultSheet
-        open={sheetOpen}
-        onOpenChange={setSheetOpen}
-        description={searchedPhone}
-      >
-        {/* Error */}
-        {error && (
-          <div
-            role="alert"
-            className="rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive"
-          >
-            {error}
-          </div>
-        )}
+      {(loading || error || cancelled || results !== null) && (
+        <ResultRegion>
+          {error && (
+            <div
+              role="alert"
+              className="rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+            >
+              {error}
+            </div>
+          )}
 
-        {loading && (
-          <div className="space-y-3">
+          {loading && (
+            <div className="space-y-3">
+              <p role="status" className="text-sm text-muted-foreground">
+                {strings.conversations.fetchByParticipant.progress(
+                  pages,
+                  results?.length ?? 0
+                )}
+              </p>
+              <Button type="button" variant="outline" onClick={cancel}>
+                {strings.common.cancel}
+              </Button>
+            </div>
+          )}
+          {cancelled && (
             <p role="status" className="text-sm text-muted-foreground">
-              {strings.conversations.fetchByParticipant.progress(
-                pages,
-                results?.length ?? 0
-              )}
+              {strings.conversations.fetchByParticipant.cancelled}
             </p>
-            <Button type="button" variant="outline" onClick={cancel}>
-              {strings.common.cancel}
-            </Button>
-          </div>
-        )}
-        {cancelled && (
-          <p role="status" className="text-sm text-muted-foreground">
-            {strings.conversations.fetchByParticipant.cancelled}
-          </p>
-        )}
-        {loading && results === null && (
-          <FetchByParticipantResultsSkeleton announce={false} />
-        )}
+          )}
+          {loading && results === null && (
+            <FetchByParticipantResultsSkeleton announce={false} />
+          )}
 
-        {/* Results */}
-        {filteredResults !== null &&
-          !(loading && filteredResults.length === 0) && (
-            <div className="w-full">
-              {filteredResults.length === 0 ? (
-                <div>
-                  <p className="text-sm text-muted-foreground">
-                    {results?.length === 0
-                      ? strings.conversations.fetchByParticipant.results.none
-                      : strings.conversations.fetchByParticipant.results.noneFiltered(
-                          stateFilter
-                        )}
-                  </p>
-                  {loadMoreButton}
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  <p className="text-xs text-muted-foreground">
-                    {strings.conversations.fetchByParticipant.results.count(
-                      filteredResults.length
-                    )}
-                    {stateFilter !== "all" &&
-                      results &&
-                      results.length !== filteredResults.length && (
-                        <>
-                          {strings.conversations.fetchByParticipant.results.totalSuffix(
-                            results.length
-                          )}
-                        </>
+          {filteredResults !== null &&
+            !(loading && filteredResults.length === 0) &&
+            (filteredResults.length === 0 ? (
+              <div>
+                <p className="text-sm text-muted-foreground">
+                  {results?.length === 0
+                    ? strings.conversations.fetchByParticipant.results.none
+                    : strings.conversations.fetchByParticipant.results.noneFiltered(
+                        stateFilter
                       )}
-                  </p>
-                  <div className="max-h-[420px] overflow-y-auto pr-1">
-                    <ul className="space-y-2">
-                      {filteredResults.slice(0, displayedCount).map((pc) => (
-                        <li
-                          key={pc.conversationSid}
-                          className="rounded-lg border border-border bg-card px-4 py-3"
-                        >
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <h2 className="text-sm font-semibold break-all text-foreground">
-                                {pc.conversationSid}
-                              </h2>
-                              {pc.conversationFriendlyName && (
-                                <p className="mt-0.5 text-sm font-medium">
-                                  {pc.conversationFriendlyName}
-                                </p>
-                              )}
-                            </div>
-                            <Badge variant={stateVariant(pc.conversationState)}>
-                              {pc.conversationState}
-                            </Badge>
-                          </div>
-                          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                            <span>
-                              {
-                                strings.conversations.fetchByParticipant.results
-                                  .dateCreated
-                              }{" "}
-                              {formatDate(pc.conversationDateCreated)}
+                </p>
+                {loadMoreButton && <div className="mt-3">{loadMoreButton}</div>}
+              </div>
+            ) : (
+              <div className="result-section">
+                <div className="master-detail">
+                  <nav
+                    className="master-list"
+                    aria-label={
+                      strings.conversations.fetchByParticipant.listLabel
+                    }
+                  >
+                    <p className="master-list-header" aria-live="polite">
+                      {strings.conversations.fetchByParticipant.results.count(
+                        filteredResults.length
+                      )}
+                      {stateFilter !== "all" &&
+                        results &&
+                        results.length !== filteredResults.length &&
+                        strings.conversations.fetchByParticipant.results.totalSuffix(
+                          results.length
+                        )}
+                    </p>
+                    <ul>
+                      {shownResults.map((pc) => (
+                        <li key={pc.conversationSid}>
+                          <button
+                            type="button"
+                            className="master-item"
+                            aria-current={
+                              pc.conversationSid === selected?.conversationSid
+                            }
+                            onClick={() =>
+                              selectConversation(pc.conversationSid)
+                            }
+                          >
+                            <span className="master-item-head">
+                              <span className="master-item-title">
+                                {shortSid(pc.conversationSid)}
+                              </span>
+                              <ConversationStateBadge
+                                state={pc.conversationState}
+                              />
                             </span>
-                            <span>
+                            <span className="master-item-meta">
                               {
                                 strings.conversations.fetchByParticipant.results
                                   .dateUpdated
                               }{" "}
                               {formatDate(pc.conversationDateUpdated)}
                             </span>
-                          </div>
-                          {pc.participantIdentity && (
-                            <p className="mt-1 text-xs text-muted-foreground">
-                              {
-                                strings.conversations.fetchByParticipant.results
-                                  .identity
-                              }{" "}
-                              <span className="font-mono break-all">
-                                {pc.participantIdentity}
-                              </span>
-                            </p>
-                          )}
-                          <div className="mt-3 flex flex-wrap items-center gap-2">
-                            <Button asChild variant="outline" size="xs">
-                              <Link
-                                href={{
-                                  pathname: "/conversations/consultar-conversation",
-                                  query: {
-                                    sid: pc.conversationSid,
-                                    tab: "details",
-                                    environmentId: activeEnvironment?.id,
-                                  },
-                                }}
-                              >
-                                <FileSearch2 />
-                                {
-                                  strings.conversations.fetchByParticipant
-                                    .results.consultConversation
-                                }
-                              </Link>
-                            </Button>
-                            <CloseConversationButton
-                              sid={pc.conversationSid}
-                              state={pc.conversationState}
-                              disabled={loading}
-                              onUpdated={updateConversation}
-                            />
-                          </div>
+                          </button>
                         </li>
                       ))}
                     </ul>
-                    {loadMoreButton}
+                    {loadMoreButton && (
+                      <div className="master-list-footer">{loadMoreButton}</div>
+                    )}
+                  </nav>
+                  <div ref={detailRef} className="master-detail-pane">
+                    {selected && activeEnvironment && (
+                      <ConversationResult
+                        key={`${selected.conversationSid}:${detailRevision}`}
+                        sid={selected.conversationSid}
+                        environment={activeEnvironment}
+                        initialTab="details"
+                        refresh={() => setDetailRevision((value) => value + 1)}
+                        onConversationUpdated={updateConversation}
+                      />
+                    )}
                   </div>
                 </div>
-              )}
-            </div>
-          )}
-      </ResultSheet>
+              </div>
+            ))}
+        </ResultRegion>
+      )}
 
       {/* History */}
       {history.length > 0 && (

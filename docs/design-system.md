@@ -27,7 +27,7 @@ Interface operacional, densa e silenciosa para uso recorrente: monocromática e 
 | Consulta | `app/styles/lookup.css` | `LookupForm`, barra de busca, consultas recentes |
 | Dados | `app/styles/data.css` | diretório, listas, tabs, segmented, configurações, JSON |
 | Primitives | `components/ui/*` | Button, Input, Select, Textarea, Label, Badge, Card, Separator, Tooltip, DropdownMenu, AlertDialog, Sheet |
-| Compostos/padrões | `components/*` | `PageHeader`, `OperationForm`, `FormActions`, `WriteNotice`, `WarningBadge`, `EmptyState`, `ToolDirectory`, `CommandMenu`, `OperationSheet`, `ResultSheet` |
+| Compostos/padrões | `components/*` | `PageHeader`, `OperationForm`, `FormActions`, `WriteNotice`, `WarningBadge`, `EmptyState`, `ToolDirectory`, `CommandMenu`, `OperationSheet`, `ResultRegion` |
 | Features | `features/*/components` | consomem o sistema; não definem estilo próprio |
 
 O projeto é shadcn/Radix + Tailwind 4 e não usa `src/`; o sistema foi adaptado a essa estrutura em vez de criar uma árvore paralela. Primitives não conhecem domínio.
@@ -97,6 +97,8 @@ Contrato de legibilidade: mensagens, dicas, credenciais, selos e contagens usam 
 | `LookupForm` | rótulo + barra (ícone, campo, ação) + dica/filtros | consultas de um campo (SID, telefone, worker); barra de 56px com a ação dentro; sem painel |
 | `RecentHistory` / `RecentHistoryItem` | tabela em painel (`.lookup-*`) | registro em mono, detalhe, data; linha clicável repete a consulta |
 | `OperationForm` | corpo + faixa de ações | painel de até 1024px para formulários com vários campos ou escrita; ações sempre depois dos campos |
+| Resultado de consulta | `.result-region`, `.result-stack`, `.result-section`, `.result-panel`, `.result-list`, `.kv-list` | bloco na página abaixo do painel de comando; seções empilhadas; pares rótulo/valor em `<dl class="kv-list">` dentro de um painel de borda única; sem cards aninhados nem rolagem interna; JSON com quebra de linha |
+| Lista + detalhe | `.master-detail`, `.master-list`, `.master-item` | itens à esquerda (21rem) e detalhe à direita a partir de 1024px; abaixo disso empilha; item atual com `aria-current` e fundo `surface-2` |
 | Diretório | `.directory-*` | filtros em pílula, busca e lista em painel |
 | Sheet / AlertDialog / Dropdown / Tooltip | — | superfície `popover`, borda `border-strong`, sombra de overlay |
 
@@ -106,7 +108,7 @@ Novos componentes: procurar antes em `components/` e `components/ui/`; só abstr
 
 ## 5. Layout
 
-**Anatomia de página (igual em todas as telas):** `PageHeader` → seletor de modo opcional (`.segmented`) → um único **painel de comando** → resultados (`ResultSheet`) → listas auxiliares (`RecentHistory`). O painel de comando é `LookupForm` (um campo: SID, telefone, worker) ou `OperationForm` (vários campos, escrita, ou ação sem campos, como listar Senders); ambos ocupam a largura do conteúdo e deixam 32px (`--space-section`) até o próximo bloco. **Regras visuais compartilhadas:** (1) todo campo e toda barra de busca têm 48px, raio 14px, borda `control-border` e fundo `surface-1`; (2) formulários não têm card: campos e ações ficam direto sobre a página, com a ação principal à direita; (3) o painel (borda `border`, raio 18px, fundo `surface-1`) é reservado a listas, tabelas, estados vazios e linhas de ação sem campos (`.action-row`); (4) um único seletor de modo/filtro (`.segmented`, `.pill-group`) com item ativo em `surface-2`; (5) dicas e erros de campo usam `helper-text` (13px). Listas (ferramentas, consultas recentes, ambientes, contatos, variáveis) são um painel de borda única com linhas separadas por divisor, nunca uma pilha de cards.
+**Anatomia de página (igual em todas as telas):** `PageHeader` → seletor de modo opcional (`.segmented`) → um único **painel de comando** → resultados (`ResultRegion`) → listas auxiliares (`RecentHistory`). O painel de comando é `LookupForm` (um campo: SID, telefone, worker) ou `OperationForm` (vários campos, escrita, ou ação sem campos, como listar Senders); ambos ocupam a largura do conteúdo e deixam 32px (`--space-section`) até o próximo bloco. **Regras visuais compartilhadas:** (1) todo campo e toda barra de busca têm 48px, raio 14px, borda `control-border` e fundo `surface-1`; (2) formulários não têm card: campos e ações ficam direto sobre a página, com a ação principal à direita; (3) o painel (borda `border`, raio 18px, fundo `surface-1`) é reservado a listas, tabelas, estados vazios e linhas de ação sem campos (`.action-row`); (4) um único seletor de modo/filtro (`.segmented`, `.pill-group`) com item ativo em `surface-2`; (5) dicas e erros de campo usam `helper-text` (13px). Listas (ferramentas, consultas recentes, ambientes, contatos, variáveis) são um painel de borda única com linhas separadas por divisor, nunca uma pilha de cards.
 
 
 | Elemento | Medida |
@@ -134,7 +136,7 @@ Meta WCAG 2.2 AA, **sem declaração de conformidade integral**.
 
 - axe cobriu só o estado inicial: não cobre sheets abertas, confirmações, resultados, menus nem o drawer mobile.
 - Navegação por teclado, leitor de tela e zoom 200% são verificações manuais, ainda não feitas de forma sistemática.
-- Telas de resultado não foram inspecionadas com dados (exigem respostas Twilio simuladas).
+- Telas de resultado foram inspecionadas com respostas Twilio simuladas, em claro e escuro a 1440px e em claro a 390px, mas sem axe-core, teclado, leitor de tela nem 360/768px.
 - Core Web Vitals e tamanho de bundle não foram medidos.
 - `tests/redesign-browser.mjs` e `tests/redesign-preview.mjs` (Playwright externo) podem asserir o visual anterior; veja [`testes.md`](testes.md).
 
