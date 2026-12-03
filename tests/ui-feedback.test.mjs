@@ -882,7 +882,11 @@ test("environment card and form guide the user to link a Workspace", () => {
   assert.ok(form.includes(labels.label))
   assert.ok(form.includes(labels.missing))
   assert.ok(form.includes(labels.needCredentials))
-  assert.match(form, /<label[^>]*for="env-workspace-choices"/)
+  // Sem lista carregada não existe o select `env-workspace-choices`:
+  // o rótulo não pode apontar para um id inexistente.
+  assert.doesNotMatch(form, /for="env-workspace-choices"/)
+  assert.ok(!form.includes('id="env-workspace-choices"'))
+  assert.match(form, /id="env-workspace-current"/)
   const editing = render(
     "features/environments/components/environment-form.tsx",
     "EnvironmentForm",
@@ -894,9 +898,9 @@ test("environment card and form guide the user to link a Workspace", () => {
       },
     }
   )
-  assert.ok(
-    editing.includes(labels.linked(workspace.friendlyName, workspace.sid))
-  )
+  assert.ok(editing.includes(workspace.friendlyName))
+  assert.ok(editing.includes(workspace.sid))
+  assert.ok(!editing.includes(labels.missing))
 })
 
 test("queue picker exposes one labelled combobox for typing and selection", () => {

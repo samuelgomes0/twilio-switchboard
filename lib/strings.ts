@@ -1117,8 +1117,6 @@ export const strings = {
     form: {
       workspace: {
         label: "Workspace do TaskRouter",
-        linked: (name: string, sid: string) =>
-          `Workspace vinculado: ${name || sid} (${sid})`,
         missing:
           "Nenhum Workspace vinculado. As ferramentas do TaskRouter ficam indisponíveis até você escolher um.",
         needCredentials:
