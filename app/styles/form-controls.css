@@ -94,13 +94,6 @@
     margin-top: 0.125rem;
     color: var(--warning);
   }
-  .form-grid {
-    display: grid;
-    gap: 1rem;
-  }
-  .form-grid > div:last-child {
-    grid-column: 1 / -1;
-  }
   .helper-text {
     font-size: 0.8125rem;
     line-height: 1.25rem;
@@ -212,12 +205,6 @@
   .operation-form [data-action="remove"]:hover:not(:disabled) {
     color: var(--destructive);
     background: color-mix(in oklch, var(--destructive) 10%, transparent);
-  }
-}
-
-@media (min-width: 48rem) {
-  .form-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
