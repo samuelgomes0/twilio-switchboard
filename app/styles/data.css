@@ -203,15 +203,6 @@
     background: var(--surface-1);
   }
 
-  .worker-context {
-    width: 100%;
-    min-width: 0;
-    padding: var(--space-panel);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--card);
-    color: var(--card-foreground);
-  }
   .settings-list {
     display: grid;
     overflow: hidden;
