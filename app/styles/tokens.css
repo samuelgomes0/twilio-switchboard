@@ -1,5 +1,5 @@
 /*
- * Design tokens — três níveis (ver DESIGN.md):
+ * Design tokens — três níveis (ver docs/design-system.md):
  *   1. Primitive  --neutral-*, --green-* …   valores brutos, nunca usados em componentes
  *   2. Semantic   --background, --foreground, --border … propósito; é o que páginas e componentes consomem
  *   3. Component  --control-height, --sidebar-width …     medidas de componentes
