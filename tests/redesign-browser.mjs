@@ -85,7 +85,7 @@ async function confirmSubmit() {
   await page.waitForTimeout(100)
 }
 try {
-  const routes = ["/", "/conversations", "/conversations/consultar-conversation", "/conversations/conversations-por-numero", "/conversations/encerrar-por-numero", "/taskrouter", "/taskrouter/gerenciar-workers", "/taskrouter/consultar-task", "/taskrouter/fetch-task", "/numbers", "/numbers/listar-senders-do-whatsapp", "/configuracoes", "/configuracoes/ambientes-twilio", "/configuracoes/contatos-salvos", "/configuracoes/valores-de-autocomplete"]
+  const routes = ["/", "/conversations", "/conversations/consultar-conversation", "/conversations/conversations-por-numero", "/conversations/encerrar-por-numero", "/taskrouter", "/taskrouter/gerenciar-workers", "/taskrouter/consultar-task", "/taskrouter/fetch-task", "/numbers", "/numbers/listar-senders-do-whatsapp", "/configuracoes"]
   for (const width of process.env.SWITCHBOARD_TEST_FLOWS_ONLY ? [] : [320, 375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 1000 })
     for (const route of routes) { await go(route); await verifyLayout(`${width}:${route}`) }

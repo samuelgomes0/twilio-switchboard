@@ -40,7 +40,8 @@ O Switchboard não possui banco de dados nem autenticação própria. Cada ambie
 
 - Cadastro, edição, seleção e verificação de ambientes Twilio.
 - Agenda de contatos global ao navegador.
-- Variáveis de autocomplete globais ou isoladas por ambiente.
+- Sugestões salvas dos campos (autocomplete), globais ou isoladas por ambiente.
+- Tudo em uma única página, `/configuracoes`, com abas Ambientes Twilio, Contatos salvos e Sugestões salvas (`?tab=environments|contacts|variables`).
 - Históricos recentes de operações, limitados e armazenados localmente.
 
 ## Stack
@@ -95,7 +96,7 @@ Todos os endpoints são `POST`, recebem `accountSid` e `authToken` no JSON e rev
 
 | Área | Página canônica | Endpoint canônico |
 | --- | --- | --- |
-| Ambientes | `/configuracoes/ambientes-twilio` | `/api/environments/verify-twilio-credentials` |
+| Configurações (aba Ambientes Twilio) | `/configuracoes` | `/api/environments/verify-twilio-credentials` |
 | Conversations | `/conversations/consultar-conversation` | `/api/conversations/get-details-by-sid` |
 | Conversations | `/conversations/consultar-conversation?tab=messages` | `/api/conversations/get-messages-by-sid` |
 | Conversations | `/conversations/conversations-por-numero` | `/api/conversations/search-by-number` |

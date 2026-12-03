@@ -156,6 +156,17 @@
       border-color var(--duration-fast),
       background-color var(--duration-fast);
   }
+  /* Campo compacto (36px) para a linha de adição dentro de listas */
+  .field-control-compact {
+    min-height: 2.25rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: var(--radius-md);
+  }
+  @media (max-width: 47.99rem) {
+    .field-control-compact {
+      min-height: 2.75rem;
+    }
+  }
   .field-control:hover:not(:disabled),
   .search-control:hover:not(:disabled) {
     border-color: var(--border-strong);

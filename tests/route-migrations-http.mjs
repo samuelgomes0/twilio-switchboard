@@ -12,9 +12,6 @@ const PAGES = [
   "/taskrouter/consultar-task",
   "/taskrouter/encerrar-tasks-por-fila",
   "/numbers/listar-senders-do-whatsapp",
-  "/configuracoes/ambientes-twilio",
-  "/configuracoes/contatos-salvos",
-  "/configuracoes/valores-de-autocomplete",
 ]
 
 // Run after npm run build; all API probes use malformed JSON to avoid Twilio calls.

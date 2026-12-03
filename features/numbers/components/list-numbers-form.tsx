@@ -284,7 +284,7 @@ export function ListNumbersForm() {
             <div className="space-y-4">
               {/* Controls */}
               <div className="space-y-3">
-                <div className="pill-group">
+                <div className="pill-group" data-level="2">
                   {SERVICE_FILTER_OPTIONS.map((opt) => (
                     <button
                       aria-pressed={serviceFilter === opt.value}

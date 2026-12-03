@@ -49,7 +49,7 @@ tests/                       testes Node e scripts auxiliares
 
 Fluxo esperado: página -> formulário -> endpoint POST -> validação -> `getTwilioClient` -> lib do domínio -> Twilio.
 
-A URL de uma página é o rótulo do item no menu, sem acentos, em minúsculas e com hífens (“Ambientes Twilio” → `/configuracoes/ambientes-twilio`), precedida da área; os nomes de produto Twilio (`conversations`, `taskrouter`, `numbers`, `task`, `worker`) ficam como no rótulo. Ao renomear um item de menu, renomeie a URL no mesmo trabalho. Endpoints de API continuam em inglês. `lib/route-migrations.mjs` lista as raízes de área que redirecionam para a Visão geral e as páginas e endpoints removidos, que respondem 404; ao renomear uma rota, não deixe alias e acrescente o caminho antigo à lista de removidos. Não crie redirect para endpoint POST nem cadeia de redirects. Navegação e componentes devem usar somente a rota canônica.
+A URL de uma página é o rótulo do item no menu, sem acentos, em minúsculas e com hífens (“Consultar Task” → `/taskrouter/consultar-task`), precedida da área; os nomes de produto Twilio (`conversations`, `taskrouter`, `numbers`, `task`, `worker`) ficam como no rótulo. Ao renomear um item de menu, renomeie a URL no mesmo trabalho. Endpoints de API continuam em inglês. `lib/route-migrations.mjs` lista as raízes de área que redirecionam para a Visão geral e as páginas e endpoints removidos, que respondem 404; ao renomear uma rota, não deixe alias e acrescente o caminho antigo à lista de removidos. Não crie redirect para endpoint POST nem cadeia de redirects. Navegação e componentes devem usar somente a rota canônica.
 
 ## 4. Regras gerais de código
 

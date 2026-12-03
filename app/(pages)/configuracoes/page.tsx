@@ -1,44 +1,29 @@
-import { ToolCatalog } from "@/components/tool-catalog"
-import { strings } from "@/lib/strings"
-import type { Tool } from "@/lib/tool"
-import { BookUser, Settings2, SlidersHorizontal } from "lucide-react"
 import type { Metadata } from "next"
-const tools: Tool[] = [
-  {
-    label: strings.environments.page.tools.manage.label,
-    description: strings.environments.page.tools.manage.description,
-    href: "/configuracoes/ambientes-twilio",
-    icon: Settings2,
-    available: true,
-  },
-  {
-    label: strings.environments.page.tools.contacts.label,
-    description: strings.environments.page.tools.contacts.description,
-    href: "/configuracoes/contatos-salvos",
-    icon: BookUser,
-    available: true,
-  },
-  {
-    label: strings.environments.page.tools.variables.label,
-    description: strings.environments.page.tools.variables.description,
-    href: "/configuracoes/valores-de-autocomplete",
-    icon: SlidersHorizontal,
-    available: true,
-  },
-]
+
+import { PageHeader } from "@/components/page-header"
+import { SettingsTabs } from "@/features/settings/components/settings-tabs"
+import { parseSettingsTab } from "@/features/settings/tabs"
+import { strings } from "@/lib/strings"
 
 const s = strings.environments.page
+
 export const metadata: Metadata = {
   title: s.metadata.title,
   description: s.metadata.description,
 }
-export default function Page() {
+
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string | string[] }>
+}) {
+  const { tab } = await searchParams
   return (
-    <ToolCatalog
-      title={s.title}
-      description={s.subtitle}
-      eyebrow={s.intro.toolsHeading}
-      tools={tools}
-    />
+    <div className="workspace-page">
+      <PageHeader title={s.title} description={s.subtitle} />
+      <SettingsTabs
+        initialTab={parseSettingsTab(Array.isArray(tab) ? tab[0] : tab)}
+      />
+    </div>
   )
 }

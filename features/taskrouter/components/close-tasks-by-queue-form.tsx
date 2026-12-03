@@ -444,7 +444,7 @@ export function CloseTasksByQueueForm() {
           </p>
           <p className="helper-text text-muted-foreground">
             <Link
-              href="/configuracoes/ambientes-twilio"
+              href="/configuracoes"
               className="underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
             >
               {s.workspaceChange}

@@ -1,15 +1,14 @@
 "use client"
 import { useBrowserState } from "@/components/use-browser-state"
 
-import { PageHeader } from "@/components/page-header"
-
 import { ActionBar } from "@/components/action-bar"
-import { InputActions } from "@/components/input-actions"
 
 import { ActionButton } from "@/components/action-button"
+import { InputActions } from "@/components/input-actions"
 
 import { NoEnvironmentSelected } from "@/components/no-environment-selected"
 
+import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useEnvironment } from "@/features/environments/context"
@@ -22,30 +21,31 @@ import {
   VARIABLE_GROUPS,
   type VariableGroup,
 } from "@/lib/variables"
+import * as React from "react"
 
 const s = strings.variables.manager
 
+const SORTED_GROUPS = [...VARIABLE_GROUPS].sort((a, b) =>
+  a.label.localeCompare(b.label, "pt-BR")
+)
+
 interface GroupState {
   values: string[]
-  showAdd: boolean
   addValue: string
   editingIndex: number | null
   editValue: string
   confirmDeleteIndex: number | null
 }
 
-function initGroup(key: string, environmentId?: string): GroupState {
-  return {
-    values: readVariables(key, environmentId),
-    showAdd: false,
-    addValue: "",
-    editingIndex: null,
-    editValue: "",
-    confirmDeleteIndex: null,
-  }
+const EMPTY_GROUP: GroupState = {
+  values: [],
+  addValue: "",
+  editingIndex: null,
+  editValue: "",
+  confirmDeleteIndex: null,
 }
 
-function VariableGroupSection({
+function VariableGroupPanel({
   group,
   environmentId,
 }: {
@@ -53,15 +53,8 @@ function VariableGroupSection({
   environmentId?: string
 }) {
   const [state, setState] = useBrowserState<GroupState>(
-    () => initGroup(group.key, environmentId),
-    {
-      values: [],
-      showAdd: false,
-      addValue: "",
-      editingIndex: null,
-      editValue: "",
-      confirmDeleteIndex: null,
-    },
+    () => ({ ...EMPTY_GROUP, values: readVariables(group.key, environmentId) }),
+    EMPTY_GROUP,
     `${group.key}:${environmentId ?? "global"}`
   )
 
@@ -71,91 +64,68 @@ function VariableGroupSection({
 
   function handleAdd() {
     if (!state.addValue.trim()) return
-    const next = addVariable(group.key, state.addValue, environmentId)
-    set({ values: next, addValue: "", showAdd: false })
+    set({
+      values: addVariable(group.key, state.addValue, environmentId),
+      addValue: "",
+    })
   }
 
   function handleUpdate(index: number) {
     if (!state.editValue.trim()) return
-    const old = state.values[index]
-    const next = updateVariable(group.key, old, state.editValue, environmentId)
+    const next = updateVariable(
+      group.key,
+      state.values[index],
+      state.editValue,
+      environmentId
+    )
     set({ values: next, editingIndex: null, editValue: "" })
   }
 
   function handleDelete(index: number) {
-    const val = state.values[index]
-    const next = deleteVariable(group.key, val, environmentId)
+    const next = deleteVariable(group.key, state.values[index], environmentId)
     set({ values: next, confirmDeleteIndex: null })
   }
 
   return (
     <div>
-      <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
-        <span className="text-sm font-semibold">{group.label}</span>
-        {!state.showAdd && (
-          <ActionButton
-            action="add"
-            onClick={() =>
-              set({
-                showAdd: true,
-                editingIndex: null,
-                confirmDeleteIndex: null,
-              })
-            }
-          >
-            {s.addButton}
-          </ActionButton>
-        )}
-      </div>
+      <form
+        className="mb-3 flex items-center gap-2"
+        onSubmit={(event) => {
+          event.preventDefault()
+          handleAdd()
+        }}
+      >
+        <Label htmlFor={`variable-add-${group.key}`} className="sr-only">
+          {s.valueLabel}
+        </Label>
+        <Input
+          id={`variable-add-${group.key}`}
+          className="field-control-compact min-w-0 flex-1 font-mono placeholder:font-sans"
+          value={state.addValue}
+          onChange={(e) => set({ addValue: e.target.value })}
+          placeholder={s.valuePlaceholder}
+        />
+        <ActionButton
+          action="add"
+          type="submit"
+          disabled={!state.addValue.trim()}
+        >
+          {s.addButton}
+        </ActionButton>
+      </form>
 
-      <div className="px-4 py-3">
-        {state.showAdd && (
-          <div className="mb-3 space-y-2 rounded-lg border border-border bg-muted/30 p-3">
-            <Label htmlFor={`variable-add-${group.key}`} className="text-xs">
-              {s.valueLabel}
-            </Label>
-            <InputActions>
-              <Input
-                id={`variable-add-${group.key}`}
-                aria-label={s.valueLabel}
-                className="min-w-0 font-mono placeholder:font-sans sm:flex-1"
-                value={state.addValue}
-                onChange={(e) => set({ addValue: e.target.value })}
-                placeholder={s.valuePlaceholder}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") handleAdd()
-                  if (e.key === "Escape") set({ showAdd: false, addValue: "" })
-                }}
-                autoFocus
-              />
-              <ActionBar>
-                <ActionButton
-                  action="save"
-                  onClick={handleAdd}
-                  disabled={!state.addValue.trim()}
-                >
-                  {s.saveButton}
-                </ActionButton>
-                <ActionButton
-                  action="cancel"
-                  onClick={() => set({ showAdd: false, addValue: "" })}
-                >
-                  {strings.common.cancel}
-                </ActionButton>
-              </ActionBar>
-            </InputActions>
-          </div>
-        )}
-
-        {state.values.length === 0 && !state.showAdd ? (
-          <p className="py-3 text-center text-xs text-muted-foreground">
+      {state.values.length === 0 ? (
+        <div className="settings-list">
+          <p className="px-4 py-6 text-center text-sm text-muted-foreground">
             {s.emptyHint}
           </p>
-        ) : (
-          <div className="space-y-1">
-            {state.values.map((val, i) =>
-              state.editingIndex === i ? (
-                <InputActions key={i}>
+        </div>
+      ) : (
+        <div className="settings-list">
+          {state.values.map((val, i) =>
+            state.editingIndex === i ? (
+              <div key={val} className="px-4 py-2">
+                <InputActions>
                   <Label
                     htmlFor={`variable-edit-${group.key}-${i}`}
                     className="sr-only"
@@ -164,8 +134,7 @@ function VariableGroupSection({
                   </Label>
                   <Input
                     id={`variable-edit-${group.key}-${i}`}
-                    aria-label={s.valueLabel}
-                    className="min-w-0 font-mono placeholder:font-sans sm:flex-1"
+                    className="field-control-compact min-w-0 flex-1 font-mono"
                     value={state.editValue}
                     onChange={(e) => set({ editValue: e.target.value })}
                     onKeyDown={(e) => {
@@ -191,107 +160,107 @@ function VariableGroupSection({
                     </ActionButton>
                   </ActionBar>
                 </InputActions>
-              ) : state.confirmDeleteIndex === i ? (
-                <div
-                  key={i}
-                  className="space-y-3 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2"
-                >
-                  <p className="flex-1 truncate font-mono text-xs text-destructive">
-                    {s.deleteConfirm(val)}
-                  </p>
-                  <ActionBar className="justify-end">
-                    <ActionButton
-                      action="cancel"
-                      onClick={() => set({ confirmDeleteIndex: null })}
-                    >
-                      {strings.common.cancel}
-                    </ActionButton>
-                    <ActionButton
-                      action="delete"
-                      onClick={() => handleDelete(i)}
-                    >
-                      {s.deleteButton}
-                    </ActionButton>
-                  </ActionBar>
-                </div>
-              ) : (
-                <div
-                  key={i}
-                  className="group flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 hover:bg-muted/50"
-                >
-                  <span className="min-w-0 flex-1 truncate font-mono text-xs">
-                    {val}
-                  </span>
-                  <ActionBar>
-                    <ActionButton
-                      action="edit"
-                      iconOnly
-                      type="button"
-                      aria-label={strings.variables.manager.editAriaLabel}
-                      onClick={() =>
-                        set({
-                          editingIndex: i,
-                          editValue: val,
-                          showAdd: false,
-                          confirmDeleteIndex: null,
-                        })
-                      }
-                    ></ActionButton>
-                    <ActionButton
-                      action="delete"
-                      iconOnly
-                      type="button"
-                      aria-label={strings.variables.manager.deleteAriaLabel}
-                      onClick={() =>
-                        set({ confirmDeleteIndex: i, editingIndex: null })
-                      }
-                    ></ActionButton>
-                  </ActionBar>
-                </div>
-              )
-            )}
-          </div>
-        )}
-      </div>
+              </div>
+            ) : state.confirmDeleteIndex === i ? (
+              <div key={val} className="space-y-3 px-4 py-3">
+                <p className="truncate font-mono text-sm text-destructive">
+                  {s.deleteConfirm(val)}
+                </p>
+                <ActionBar className="justify-end">
+                  <ActionButton
+                    action="cancel"
+                    onClick={() => set({ confirmDeleteIndex: null })}
+                  >
+                    {strings.common.cancel}
+                  </ActionButton>
+                  <ActionButton action="delete" onClick={() => handleDelete(i)}>
+                    {s.deleteButton}
+                  </ActionButton>
+                </ActionBar>
+              </div>
+            ) : (
+              <div
+                key={val}
+                className="flex items-center justify-between gap-2 px-4 py-2"
+              >
+                <span className="min-w-0 flex-1 font-mono text-sm break-all">
+                  {val}
+                </span>
+                <ActionBar>
+                  <ActionButton
+                    action="edit"
+                    iconOnly
+                    aria-label={s.editAriaLabel}
+                    onClick={() =>
+                      set({
+                        editingIndex: i,
+                        editValue: val,
+                        confirmDeleteIndex: null,
+                      })
+                    }
+                  />
+                  <ActionButton
+                    action="delete"
+                    iconOnly
+                    aria-label={s.deleteAriaLabel}
+                    onClick={() =>
+                      set({ confirmDeleteIndex: i, editingIndex: null })
+                    }
+                  />
+                </ActionBar>
+              </div>
+            )
+          )}
+        </div>
+      )}
+      <p className="helper-text mt-2 text-muted-foreground">{s.limitHint}</p>
     </div>
   )
 }
 
 export function VariablesManager() {
   const { activeEnvironment } = useEnvironment()
+  const [selectedKey, setSelectedKey] = React.useState<string>(
+    SORTED_GROUPS[0].key
+  )
   const visibleGroups = activeEnvironment
-    ? VARIABLE_GROUPS
-    : VARIABLE_GROUPS.filter((group) => group.scope === "global")
+    ? SORTED_GROUPS
+    : SORTED_GROUPS.filter((group) => group.scope === "global")
+  const group =
+    visibleGroups.find((item) => item.key === selectedKey) ?? visibleGroups[0]
+  const environmentId =
+    group.scope === "environment" ? activeEnvironment?.id : undefined
 
   return (
-    <div className="workspace-page">
-      <PageHeader
-        title={s.title}
-        description={s.subtitle}
-      />
-
+    <div>
       {!activeEnvironment && <NoEnvironmentSelected className="mb-4" />}
-      {activeEnvironment && (
-          <p className="helper-text mb-6 text-muted-foreground">
-            {s.environmentLabel}{" "}
-            <span className="font-medium text-foreground">
-              {activeEnvironment.name}
-            </span>
-          </p>
-      )}
-      <div className="settings-list">
-        {visibleGroups.map((group) => {
-          const environmentId =
-            group.scope === "environment" ? activeEnvironment?.id : undefined
-          return (
-            <VariableGroupSection
-              key={`${group.key}:${environmentId ?? "global"}`}
-              group={group}
-              environmentId={environmentId}
-            />
-          )
-        })}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div
+          className="pill-group"
+          role="group"
+          data-level="2"
+          aria-label={s.groupsAriaLabel}
+        >
+          {visibleGroups.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              aria-pressed={item.key === group.key}
+              onClick={() => setSelectedKey(item.key)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        {group.scope === "global" && (
+          <Badge variant="info">{s.globalScope}</Badge>
+        )}
       </div>
+      <VariableGroupPanel
+        key={`${group.key}:${environmentId ?? "global"}`}
+        group={group}
+        environmentId={environmentId}
+      />
     </div>
   )
 }

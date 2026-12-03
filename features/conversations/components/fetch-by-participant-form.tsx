@@ -230,6 +230,7 @@ function ParticipantSearchForm() {
               role="group"
               aria-labelledby="state-filter-label"
               className="pill-group"
+              data-level="2"
             >
               {STATE_OPTIONS.map((opt) => (
                 <button
