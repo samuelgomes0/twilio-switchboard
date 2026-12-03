@@ -169,7 +169,7 @@ test("cancellation after fetch prevents writes; cancellation after update stops 
 
 test("route rejects invalid bodies before creating a client", async () => {
   let created = 0
-  const { POST } = load("app/api/taskrouter/update-worker-feature/route.ts", {
+  const { POST } = load("app/api/taskrouter/set-worker-feature-status/route.ts", {
     ...overrides,
     "@/lib/twilio-client": {
       getTwilioClient: () => {
@@ -203,7 +203,7 @@ test("route rejects invalid bodies before creating a client", async () => {
 
 test("route accepts plugin names with hyphens, underscores or only letters", async () => {
   const receivedFeatures = []
-  const { POST } = load("app/api/taskrouter/update-worker-feature/route.ts", {
+  const { POST } = load("app/api/taskrouter/set-worker-feature-status/route.ts", {
     ...overrides,
     "@/lib/twilio-client": { getTwilioClient: () => ({}) },
     "@/features/taskrouter/lib/update-worker-feature": {
@@ -241,7 +241,7 @@ test("route streams completion, deduplicates workers, and accepts false", async 
       )
     }
   )
-  const { POST } = load("app/api/taskrouter/update-worker-feature/route.ts", {
+  const { POST } = load("app/api/taskrouter/set-worker-feature-status/route.ts", {
     ...overrides,
     "@/lib/twilio-client": { getTwilioClient: () => client },
   })

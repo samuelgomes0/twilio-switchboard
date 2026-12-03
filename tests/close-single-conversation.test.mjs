@@ -64,7 +64,7 @@ test("Twilio failures return generic errors without leaking secrets or retrying 
 
 test("POST rejects invalid inputs before creating the client", async () => {
   let created = 0
-  const { POST } = createLoader({ "@/lib/twilio-client": { getTwilioClient: () => { created++; throw new Error() } } })("app/api/conversations/close-single/route.ts")
+  const { POST } = createLoader({ "@/lib/twilio-client": { getTwilioClient: () => { created++; throw new Error() } } })("app/api/conversations/close-by-sid/route.ts")
   for (const input of [null, [], {}, { sid: "bad" }, { sid: SID, accountSid: ACCOUNT }, { sid: SID, accountSid: "bad", authToken: TOKEN }, { sid: SID, accountSid: ACCOUNT, authToken: 1 }]) {
     assert.equal((await POST(new Request("http://localhost/api", { method: "POST", body: JSON.stringify(input) }))).status, 400)
   }
@@ -75,12 +75,12 @@ test("POST rejects invalid inputs before creating the client", async () => {
 test("POST forwards credentials and reports credential failures as 500", async () => {
   const credentials = []
   const { client } = fixture()
-  const { POST } = createLoader({ "@/lib/twilio-client": { getTwilioClient: (...args) => { credentials.push(args); return client } } })("app/api/conversations/close-single/route.ts")
+  const { POST } = createLoader({ "@/lib/twilio-client": { getTwilioClient: (...args) => { credentials.push(args); return client } } })("app/api/conversations/close-by-sid/route.ts")
   const success = await POST(new Request("http://localhost/api", { method: "POST", body: JSON.stringify({ sid: SID, accountSid: ACCOUNT, authToken: TOKEN }) }))
   assert.equal(success.status, 200)
   assert.equal((await success.json()).state, "closed")
   assert.deepEqual(credentials, [[ACCOUNT, TOKEN]])
-  const failure = createLoader({ "@/lib/twilio-client": { getTwilioClient: () => { throw new Error("secret") } } })("app/api/conversations/close-single/route.ts")
+  const failure = createLoader({ "@/lib/twilio-client": { getTwilioClient: () => { throw new Error("secret") } } })("app/api/conversations/close-by-sid/route.ts")
   const response = await failure.POST(new Request("http://localhost/api", { method: "POST", body: JSON.stringify({ sid: SID, accountSid: ACCOUNT, authToken: TOKEN }) }))
   assert.equal(response.status, 500)
   assert.ok(!(await response.text()).includes("secret"))

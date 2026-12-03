@@ -5,7 +5,7 @@ import { createLoader } from "./typescript-loader.mjs"
 
 const credentials = { accountSid: `AC${"1".repeat(32)}`, authToken: "2".repeat(32) }
 const address = "whatsapp:+5511999999999"
-const request = body => new Request("http://localhost/api/conversations/close", {
+const request = body => new Request("http://localhost/api/conversations/close-by-number", {
   method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
 })
 const eventsFrom = text => text.trim().split("\n\n").map(line => JSON.parse(line.slice(5)))
@@ -19,7 +19,7 @@ function setup(client) {
     } },
     "@/lib/constants": { MAX_ITEMS: 10, RETRY_ATTEMPTS: 2, RETRY_DELAY_MS: 0 },
   })
-  return { POST: load("app/api/conversations/close/route.ts").POST, receivedCredentials }
+  return { POST: load("app/api/conversations/close-by-number/route.ts").POST, receivedCredentials }
 }
 
 function mockClient(conversations = []) {

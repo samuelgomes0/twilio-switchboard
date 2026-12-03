@@ -3,8 +3,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs"
 import path from "node:path"
 import test from "node:test"
 import config from "../next.config.mjs"
-import { API_ROUTES, PAGE_ROUTES } from "../lib/route-migrations.mjs"
-import { createLoader } from "./typescript-loader.mjs"
+import { PAGE_ROUTES } from "../lib/route-migrations.mjs"
 
 test("all old page URLs redirect directly to a canonical page with their tabs preserved", async () => {
   const redirects = await config.redirects()
@@ -20,18 +19,26 @@ test("all old page URLs redirect directly to a canonical page with their tabs pr
   assert.equal(new URL(PAGE_ROUTES["/taskrouter/assign-workers"], "http://localhost").searchParams.get("tab"), "skills")
 })
 
-test("every legacy POST route calls the same handler as its canonical route without HTTP redirects", () => {
-  const helpers = createLoader()
-  const load = createLoader({
-    "./map-task": helpers("features/taskrouter/lib/map-task.ts"),
-    "./infer-channel": helpers("features/taskrouter/lib/infer-channel.ts"),
-  })
-  for (const [legacy, canonical] of Object.entries(API_ROUTES)) {
-    const current = load(`app${canonical}/route.ts`)
-    const previous = load(`app${legacy}/route.ts`)
-    assert.equal(typeof current.POST, "function", canonical)
-    assert.equal(previous.POST, current.POST, legacy)
-    assert.deepEqual(Object.keys(current), ["POST"], "only POST is exposed")
+test("legacy page and API route files no longer exist", () => {
+  for (const legacy of Object.keys(PAGE_ROUTES)) {
+    if (["/conversations", "/taskrouter", "/numbers"].includes(legacy)) continue
+    assert.ok(!existsSync(`app/(pages)${legacy}/page.tsx`), `${legacy} page still exists`)
+  }
+  for (const legacy of [
+    "environments/verify",
+    "conversations/close",
+    "conversations/close-single",
+    "conversations/fetch",
+    "conversations/history",
+    "conversations/fetch-by-participant",
+    "numbers/list",
+    "taskrouter/update-worker-feature",
+    "taskrouter/assign-workers",
+    "taskrouter/fetch-task",
+    "taskrouter/search-tasks",
+    "taskrouter/fetch-worker",
+  ]) {
+    assert.ok(!existsSync(`app/api/${legacy}/route.ts`), `/api/${legacy} still exists`)
   }
 })
 
@@ -42,7 +49,7 @@ test("navigation and browser requests use canonical routes", () => {
       if (entry.isDirectory()) inspect(filename)
       else if (/\.tsx?$/.test(filename)) {
         const source = readFileSync(filename, "utf8")
-        for (const legacy of [...Object.keys(PAGE_ROUTES), ...Object.keys(API_ROUTES)]) {
+        for (const legacy of Object.keys(PAGE_ROUTES)) {
           assert.ok(!source.includes(`"${legacy}"`) && !source.includes(`"${legacy}?`), `${filename} still references ${legacy}`)
         }
       }

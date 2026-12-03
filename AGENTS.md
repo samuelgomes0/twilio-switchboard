@@ -49,7 +49,7 @@ tests/                       testes Node e scripts auxiliares
 
 Fluxo esperado: página -> formulário -> endpoint POST -> validação -> `getTwilioClient` -> lib do domínio -> Twilio.
 
-As URLs canônicas e seus aliases ficam em `lib/route-migrations.mjs`. Páginas antigas são redirects permanentes; endpoints antigos apenas reexportam o mesmo `POST`. Não crie redirect para endpoint POST nem cadeia de redirects. Navegação e componentes devem usar somente a rota canônica.
+As URLs canônicas e seus aliases ficam em `lib/route-migrations.mjs`. Páginas antigas são apenas redirects permanentes (sem arquivo `page.tsx`); endpoints antigos de API foram removidos e não devem ser recriados. Não crie redirect para endpoint POST nem cadeia de redirects. Navegação e componentes devem usar somente a rota canônica.
 
 ## 4. Regras gerais de código
 

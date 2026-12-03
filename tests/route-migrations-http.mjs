@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import { createServer } from "node:net"
 import { once } from "node:events"
-import { API_ROUTES, PAGE_ROUTES } from "../lib/route-migrations.mjs"
+import { PAGE_ROUTES } from "../lib/route-migrations.mjs"
 
 // Run after npm run build; all API probes use malformed JSON to avoid Twilio calls.
 const reservation = createServer()
@@ -47,21 +47,7 @@ try {
     assert.equal(response.status, 200, page)
     await response.body?.cancel()
   }
-  for (const [legacy, canonical] of Object.entries(API_ROUTES)) {
-    const errors = []
-    for (const endpoint of [legacy, canonical]) {
-      const getResponse = await fetch(base + endpoint, { redirect: "manual" })
-      assert.equal(getResponse.status, 405, endpoint)
-      await getResponse.body?.cancel()
-      const response = await fetch(base + endpoint, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: "{", redirect: "manual",
-      })
-      assert.equal(response.status, 400, endpoint)
-      errors.push(await response.json())
-    }
-    assert.deepEqual(errors[0], errors[1], legacy)
-  }
-  process.stdout.write(`HTTP validation passed: ${Object.keys(PAGE_ROUTES).length} redirects, ${canonicalPages.size} pages and ${Object.keys(API_ROUTES).length} API pairs.\n`)
+  process.stdout.write(`HTTP validation passed: ${Object.keys(PAGE_ROUTES).length} redirects, ${canonicalPages.size} canonical pages.\n`)
 } finally {
   server.kill()
   if (server.exitCode === null && server.signalCode === null) await once(server, "exit")
