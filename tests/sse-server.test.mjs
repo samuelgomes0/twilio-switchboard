@@ -10,13 +10,13 @@ const credentials = {
 const workspaceSid = `WS${"3".repeat(32)}`
 
 const flows = [
-  ["conversations/close", "closeConversations", { participants: ["11999999999"] }, { totalClosed: 2, totalErrors: 0 }],
-  ["taskrouter/assign-workers", "assignWorkersToQueue", { workspaceSid, skill: "skill", emails: ["worker"] }, { totalUpdated: 2, totalSkipped: 1, totalErrors: 0 }],
-  ["taskrouter/update-worker-feature", "updateWorkerFeature", { workspaceSid: `WS${"0".repeat(32)}`, workerSids: [`WK${"0".repeat(32)}`], feature: "feature", enabled: false }, { totalUpdated: 2, totalErrors: 0 }],
+  ["conversations/close-by-number", "conversations/close", "closeConversations", { participants: ["11999999999"] }, { totalClosed: 2, totalErrors: 0 }],
+  ["taskrouter/add-skill-to-workers", "taskrouter/assign-workers", "assignWorkersToQueue", { workspaceSid, skill: "skill", emails: ["worker"] }, { totalUpdated: 2, totalSkipped: 1, totalErrors: 0 }],
+  ["taskrouter/set-worker-feature-status", "taskrouter/update-worker-feature", "updateWorkerFeature", { workspaceSid: `WS${"0".repeat(32)}`, workerSids: [`WK${"0".repeat(32)}`], feature: "feature", enabled: false }, { totalUpdated: 2, totalErrors: 0 }],
 ]
 
-for (const [endpoint, operationName, input, result] of flows) {
-  const [domain, action] = endpoint.split("/")
+for (const [endpoint, lib, operationName, input, result] of flows) {
+  const [domain, action] = lib.split("/")
   function route(operation) {
     const load = createLoader()
     const original = load("features/conversations/lib/close.ts")

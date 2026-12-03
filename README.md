@@ -190,7 +190,7 @@ Todos os endpoints são `POST`, recebem `accountSid` e `authToken` no JSON e rev
 
 As funcionalidades de Workflows, filtros de Workflow, criação por CSV, a antiga ferramenta de cancelamento por fila e a área Flex foram removidas, incluindo endpoints e aliases. Suas URLs antigas retornam 404. A nova ferramenta Encerrar tasks por fila tem rotas próprias. Dados antigos no navegador não são apagados automaticamente.
 
-`lib/route-migrations.mjs` é o inventário executável de compatibilidade. URLs antigas de página redirecionam permanentemente para as canônicas; endpoints antigos reexportam o mesmo handler, sem redirect HTTP e sem alterar o método POST. Os testes impedem cadeias de redirect e o uso de aliases pelo código cliente.
+`lib/route-migrations.mjs` é o inventário executável de compatibilidade. URLs antigas de página redirecionam permanentemente para as canônicas. Os endpoints de API antigos foram removidos e retornam 404. Os testes impedem cadeias de redirect, o uso de aliases pelo código cliente e o retorno de páginas e endpoints legados.
 
 ## Contratos importantes
 

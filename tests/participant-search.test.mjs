@@ -67,7 +67,7 @@ test("route validates malformed input and credentials before creating a Twilio c
   let clients = 0
   const { POST } = createLoader({
     "@/lib/twilio-client": { getTwilioClient: () => { clients++; throw new Error("secret") } },
-  })("app/api/conversations/fetch-by-participant/route.ts")
+  })("app/api/conversations/search-by-number/route.ts")
   for (const body of [null, [], {}, { address: "arbitrary" }, { address: "whatsapp:+5511999999999", pageToken: {} }, { address: "whatsapp:+5511999999999", accountSid: "invalid", authToken: "invalid" }, { address: "whatsapp:+5511999999999", accountSid: "AC" + "1".repeat(32) }]) {
     const response = await POST(new Request("http://localhost/api", { method: "POST", body: JSON.stringify(body) }))
     assert.equal(response.status, 400)
@@ -83,7 +83,7 @@ test("route forwards credentials and pagination, requesting the maximum particip
     options.push(value)
     return { instances: [conversation("closed", "closed"), conversation("active", "active")], nextPageUrl: "https://conversations.twilio.com/v1/ParticipantConversations?PageToken=next" }
   } } } } }
-  const { POST } = createLoader({ "@/lib/twilio-client": { getTwilioClient: (...args) => { credentials.push(args); return client } } })("app/api/conversations/fetch-by-participant/route.ts")
+  const { POST } = createLoader({ "@/lib/twilio-client": { getTwilioClient: (...args) => { credentials.push(args); return client } } })("app/api/conversations/search-by-number/route.ts")
   const accountSid = "AC" + "1".repeat(32)
   const authToken = "2".repeat(32)
   const response = await POST(new Request("http://localhost/api", { method: "POST", body: JSON.stringify({ address: "whatsapp:+5511999999999", pageToken: "current", accountSid, authToken }) }))

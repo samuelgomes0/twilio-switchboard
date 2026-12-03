@@ -25,9 +25,10 @@ test("message alignment keeps agents, bots, system, proxy and unknown authors on
   assert.equal(isCustomerMessage({ participantSid: null, author: "+5511999999999" }, []), false)
 })
 
+const endpoints = { fetch: "get-details-by-sid", history: "get-messages-by-sid" }
 for (const [action, functionName] of [["fetch", "fetchConversation"], ["history", "fetchConversationHistory"]]) {
   function route(clientFactory, operation) {
-    return load(`app/api/conversations/${action}/route.ts`, {
+    return load(`app/api/conversations/${endpoints[action]}/route.ts`, {
       "@/lib/twilio-client": { getTwilioClient: clientFactory },
       [`@/features/conversations/lib/${action}`]: { [functionName]: operation },
     }).POST

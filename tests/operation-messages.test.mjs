@@ -249,7 +249,7 @@ test("closing conversations retains the update and final SSE totals", async () =
   const load = createLoader({
     "@/lib/twilio-client": { getTwilioClient: () => client },
   })
-  const { POST } = load("app/api/conversations/close/route.ts")
+  const { POST } = load("app/api/conversations/close-by-number/route.ts")
   const response = await POST(request({ participants: ["1187654321"] }))
   const events = eventsFrom(await response.text())
   assert.deepEqual(writes, [{ sid: "CH-test", body: { state: "closed" } }])
