@@ -1,10 +1,10 @@
 "use client"
 import { useOperationReview } from "@/components/use-operation-review"
+import { OperationReviewPanel } from "@/components/operation-review"
 import {
-  OperationReviewPanel,
-  OperationResults,
-  OperationRecovery,
-} from "@/components/operation-review"
+  OperationReopenBar,
+  OperationSheet,
+} from "@/components/operation-sheet"
 import { isTargetResult, type TargetResult } from "@/lib/operation-review"
 import {
   useOperationDraft,
@@ -22,11 +22,7 @@ import { Loader2, MessageSquareOff } from "lucide-react"
 import * as React from "react"
 
 import { ContactInput } from "@/components/contact-input"
-import {
-  LogOutput,
-  createLogEntry,
-  type LogEntry,
-} from "@/components/log-output"
+import { createLogEntry, type LogEntry } from "@/components/log-output"
 import { RecentHistory, RecentHistoryItem } from "@/components/recent-history"
 import {
   AlertDialogAction,
@@ -41,6 +37,7 @@ import {
 import { buttonVariants } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { WarningBadge } from "@/components/warning-badge"
+import { WriteNotice } from "@/components/write-notice"
 import { normalizeClosePhone } from "@/features/conversations/lib/normalize-close-phone"
 import { useEnvironment } from "@/features/environments/context"
 import { MAX_HISTORY, MAX_ITEMS } from "@/lib/constants"
@@ -96,6 +93,7 @@ export function CloseForm() {
   const [status, setStatus] = React.useState<Status>("idle")
   const [summary, setSummary] = React.useState<Summary | null>(null)
   const [confirmOpen, setConfirmOpen] = React.useState(false)
+  const [sheetOpen, setSheetOpen] = React.useState(false)
   const [history, setHistory] = useBrowserState<HistoryEntry[]>(
     () => (historyKey ? readHistory<HistoryEntry>(historyKey) : []),
     [],
@@ -122,6 +120,18 @@ export function CloseForm() {
     participants.length <= MAX_ITEMS &&
     !busy &&
     !!activeEnvironment
+
+  const closeStrings = strings.conversations.close
+  const submitHint =
+    status === "running" || targetPreview.loading
+      ? null
+      : !canSubmit
+        ? closeStrings.submitHintFields
+        : !targetPreview.review
+          ? closeStrings.submitHintReview
+          : targetPreview.review.targets.length === 0
+            ? closeStrings.submitHintEmpty
+            : null
 
   function addLog(level: LogEntry["level"], message: string) {
     setLogs((prev) => [...prev, createLogEntry(level, message)])
@@ -161,6 +171,7 @@ export function CloseForm() {
       review.targets.map((target) => ({ id: target.id, status: "pending" }))
     )
     setStatus("running")
+    setSheetOpen(true)
 
     const controller = new AbortController()
     abortRef.current = controller
@@ -279,6 +290,16 @@ export function CloseForm() {
       <OperationForm
         onSubmit={handleFormSubmit}
         bodyClassName="space-y-6"
+        notice={
+          <div className="form-notes">
+            <WriteNotice />
+            {submitHint && (
+              <p id="close-submit-hint" className="form-notes-hint">
+                {submitHint}
+              </p>
+            )}
+          </div>
+        }
         actions={
           <>
             <ActionButton
@@ -296,6 +317,7 @@ export function CloseForm() {
               action="destructive"
               aria-busy={status === "running"}
               type="submit"
+              aria-describedby={submitHint ? "close-submit-hint" : undefined}
               disabled={!canSubmit || !targetPreview.review?.targets.length}
             >
               {status === "running" ? (
@@ -332,21 +354,16 @@ export function CloseForm() {
           <Label id="close-phones-label" htmlFor="close-phone-0">
             {strings.conversations.close.phoneLabel}
           </Label>
-          <p id="close-phones-hint" className="text-sm text-muted-foreground">
-            {strings.conversations.close.phoneLabelHint}
-          </p>
 
           <div className="min-w-0 space-y-3">
             <div className="space-y-2">
               {phones.map((phone, i) => (
-                <div key={i} className="flex items-center gap-2">
+                <div key={i} className="lookup-bar">
                   <ContactInput
                     id={`close-phone-${i}`}
                     aria-labelledby="close-phones-label"
                     aria-describedby={
-                      fieldErrors.length > 0
-                        ? "close-phones-hint close-phones-error"
-                        : "close-phones-hint"
+                      fieldErrors.length > 0 ? "close-phones-error" : undefined
                     }
                     aria-invalid={fieldErrors.includes(phone.trim())}
                     value={phone}
@@ -362,7 +379,7 @@ export function CloseForm() {
                     disabled={busy}
                     prefix="whatsapp:+55"
                     containerClassName="min-w-0 flex-1"
-                    className="pl-[7.5rem]"
+                    className="search-control pl-[7.5rem]"
                   />
                   {phones.length > 1 && (
                     <ActionButton
@@ -388,13 +405,16 @@ export function CloseForm() {
               {strings.conversations.close.addPhone}
             </ActionButton>
             {fieldErrors.length > 0 && (
-              <p id="close-phones-error" className="text-xs text-destructive">
+              <p
+                id="close-phones-error"
+                className="helper-text text-destructive"
+              >
                 {strings.conversations.close.invalidPhone}:{" "}
                 {fieldErrors.join(", ")}
               </p>
             )}
             {participants.length > MAX_ITEMS && (
-              <p className="text-xs text-destructive">
+              <p className="helper-text text-destructive">
                 {strings.conversations.close.maxExceeded(MAX_ITEMS)}
               </p>
             )}
@@ -410,15 +430,6 @@ export function CloseForm() {
       {targetPreview.review && (
         <OperationReviewPanel review={targetPreview.review} />
       )}
-      <OperationResults results={results} />
-      <OperationRecovery
-        status={
-          status === "done" &&
-          results.some((result) => result.status !== "success")
-            ? "error"
-            : status
-        }
-      />
       {/* Confirmation dialog */}
       <AlertDialogRoot open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
@@ -478,84 +489,55 @@ export function CloseForm() {
         </AlertDialogContent>
       </AlertDialogRoot>
 
-      {/* Progress bar */}
-      {progress && status === "running" && (
-        <div className="mt-5 space-y-1">
-          <div className="flex justify-between text-xs text-muted-foreground">
-            <span>
-              {progress.current} / {progress.total}
-            </span>
-            <span>
-              {Math.round((progress.current / progress.total) * 100)}%
-            </span>
-          </div>
-          <div
-            role="progressbar"
-            aria-label={strings.common.operationProgress}
-            aria-valuemin={0}
-            aria-valuenow={progress.current}
-            aria-valuemax={progress.total}
-            className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
-          >
-            <div
-              className="h-full bg-primary transition-all duration-300"
-              style={{
-                width: `${(progress.current / progress.total) * 100}%`,
-              }}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Summary banner */}
-      {summary && status === "done" && (
-        <div className="mt-5 rounded-lg border border-border bg-muted/50 px-4 py-3 text-sm">
-          <span className="font-medium">
-            {strings.conversations.close.summary.prefix}
-          </span>{" "}
-          <span className="font-medium text-success dark:text-success">
-            {strings.conversations.close.summary.closed(summary.totalClosed)}
-          </span>
-          {summary.totalErrors > 0 && (
-            <>
-              {" "}
-              &middot;{" "}
-              <span className="font-medium text-destructive">
-                {strings.conversations.close.summary.errors(
-                  summary.totalErrors
-                )}
-              </span>
-            </>
-          )}
-        </div>
-      )}
-
-      {/* Log output */}
-      {logs.length > 0 && (
-        <div className="mt-5 space-y-2">
-          <p className="text-xs font-medium tracking-normal text-muted-foreground">
-            {strings.common.logOfOperations}
-          </p>
-          <LogOutput entries={logs} />
-        </div>
-      )}
+      <OperationReopenBar
+        status={status}
+        results={results}
+        onReopen={() => setSheetOpen(true)}
+      />
+      <OperationSheet
+        open={sheetOpen}
+        onOpenChange={setSheetOpen}
+        status={status}
+        description={closeStrings.sheetDescription(
+          participants.length,
+          activeEnvironment?.name ?? ""
+        )}
+        results={results}
+        logs={logs}
+        progress={progress}
+        summary={
+          summary
+            ? [
+                closeStrings.summary.closed(summary.totalClosed),
+                summary.totalErrors > 0 &&
+                  closeStrings.summary.errors(summary.totalErrors),
+              ]
+                .filter(Boolean)
+                .join(" · ")
+            : undefined
+        }
+        onCancel={handleAbort}
+      />
 
       {/* History */}
       {history.length > 0 && (
         <RecentHistory onClear={clearHistory}>
           {history.map((h, i) => (
-            <RecentHistoryItem key={i}>
-              <span className="tabular-nums">{fmtTs(h.ts)}</span>
-              {" — "}
-              <span className="font-semibold text-foreground">
-                {strings.conversations.close.history.item(h.total, h.closed)}
-              </span>
-              {h.errors > 0 && (
-                <span className="text-destructive">
-                  {strings.conversations.close.history.itemErrors(h.errors)}
-                </span>
+            <RecentHistoryItem
+              key={i}
+              title={strings.conversations.close.history.item(
+                h.total,
+                h.closed
               )}
-            </RecentHistoryItem>
+              date={fmtTs(h.ts)}
+              detail={
+                h.errors > 0 && (
+                  <span className="text-destructive">
+                    {strings.conversations.close.history.itemErrors(h.errors)}
+                  </span>
+                )
+              }
+            />
           ))}
         </RecentHistory>
       )}

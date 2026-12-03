@@ -63,7 +63,20 @@ export async function POST(req: NextRequest) {
     ...new Set((body.emails as string[]).map((email) => email.trim())),
   ]
 
-  const level = body.level === undefined || body.level === null ? null : Number(body.level)
+  const rawLevel = body.level
+  let level: number | null = null
+  if (rawLevel !== undefined && rawLevel !== null) {
+    if (
+      typeof rawLevel !== "number" &&
+      (typeof rawLevel !== "string" || rawLevel.trim() === "")
+    ) {
+      return Response.json(
+        { error: strings.common.validation.invalidSkillLevel },
+        { status: 400 }
+      )
+    }
+    level = Number(rawLevel)
+  }
   if (level !== null && (!Number.isFinite(level) || level < 0 || level > 5)) {
     return Response.json(
       { error: strings.common.validation.invalidSkillLevel },

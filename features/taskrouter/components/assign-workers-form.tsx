@@ -1,16 +1,15 @@
 "use client"
 
 import { useWorkspaceSid } from "./workspace-context"
-import { WorkspaceInput } from "./workspace-input"
 import {
   useOperationDraft,
   useUnsavedChanges,
 } from "@/components/use-operation-draft"
 import { isTargetResult, type TargetResult } from "@/lib/operation-review"
 import {
-  OperationResults,
-  OperationRecovery,
-} from "@/components/operation-review"
+  OperationReopenBar,
+  OperationSheet,
+} from "@/components/operation-sheet"
 import { OperationForm } from "@/components/operation-form"
 
 import { ConfirmationEnvironment } from "@/components/confirmation-environment"
@@ -26,11 +25,7 @@ import { NoEnvironmentSelected } from "@/components/no-environment-selected"
 import { Loader2, Play } from "lucide-react"
 import * as React from "react"
 
-import {
-  LogOutput,
-  createLogEntry,
-  type LogEntry,
-} from "@/components/log-output"
+import { createLogEntry, type LogEntry } from "@/components/log-output"
 import { StoredInput } from "@/components/stored-input"
 import {
   AlertDialogAction,
@@ -43,6 +38,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { WarningBadge } from "@/components/warning-badge"
+import { WriteNotice } from "@/components/write-notice"
 
 import { RecentHistory, RecentHistoryItem } from "@/components/recent-history"
 import { Input } from "@/components/ui/input"
@@ -83,9 +79,7 @@ interface Progress {
 }
 
 const HISTORY_KEY = "switchboard:assign-workers-history"
-const WS_SIDS_KEY = STORED_KEYS.workspaceSids
 const SKILLS_KEY = STORED_KEYS.skillNames
-const WS_SID_RE = /^WS[a-fA-F0-9]{32}$/i
 
 function fmtTs(ts: number) {
   return new Date(ts).toLocaleString("pt-BR", {
@@ -102,16 +96,14 @@ export function AssignWorkersForm() {
   const historyKey = activeEnvironment
     ? environmentHistoryKey(HISTORY_KEY, activeEnvironment.id)
     : ""
-  const [localWorkspaceSid, setLocalWorkspaceSid] = useWorkspaceSid()
-  const workspaceSid = management?.workspaceSid ?? localWorkspaceSid
-  const setWorkspaceSid = management?.setWorkspaceSid ?? setLocalWorkspaceSid
+  const workspaceSid = useWorkspaceSid()
   const [skill, setSkill] = useOperationDraft(
     "",
-    `${activeEnvironment?.id}:worker:skill`
+    `${activeEnvironment?.id}:${workspaceSid}:worker:skill`
   )
   const [levelInput, setLevelInput] = useOperationDraft(
     "",
-    `${activeEnvironment?.id}:worker:level`
+    `${activeEnvironment?.id}:${workspaceSid}:worker:level`
   )
   const [localWorkers, setLocalWorkers] = React.useState<string[]>([""])
   const workers = management?.workers ?? localWorkers
@@ -119,15 +111,13 @@ export function AssignWorkersForm() {
   const [results, setResults] = React.useState<TargetResult[]>([])
   const [logs, setLogs] = React.useState<LogEntry[]>([])
   const [status, setStatus] = React.useState<Status>("idle")
+  const [sheetOpen, setSheetOpen] = React.useState(false)
   const [summary, setSummary] = React.useState<Summary | null>(null)
   const [confirmOpen, setConfirmOpen] = React.useState(false)
   const [history, setHistory] = useBrowserState<HistoryEntry[]>(
     () => (historyKey ? readHistory<HistoryEntry>(historyKey) : []),
     [],
     historyKey
-  )
-  const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>(
-    {}
   )
   const [progress, setProgress] = React.useState<Progress | null>(null)
   useUnsavedChanges(
@@ -159,7 +149,6 @@ export function AssignWorkersForm() {
     setStatus("idle")
     setSummary(null)
     setProgress(null)
-    setFieldErrors({})
   }
 
   function clearHistory() {
@@ -179,6 +168,7 @@ export function AssignWorkersForm() {
     if (management && !releaseOperation) return
     reset()
     setStatus("running")
+    setSheetOpen(true)
     setResults(emails.map((id) => ({ id, status: "pending" as const })))
 
     const rawLevel = levelInput.trim() !== "" ? Number(levelInput.trim()) : null
@@ -284,15 +274,6 @@ export function AssignWorkersForm() {
     e.preventDefault()
     if (!canSubmit) return
 
-    const errs: Record<string, string> = {}
-    if (!WS_SID_RE.test(workspaceSid.trim())) {
-      errs.workspaceSid = strings.common.workspaceSidInvalid
-    }
-    if (Object.keys(errs).length > 0) {
-      setFieldErrors(errs)
-      return
-    }
-    setFieldErrors({})
     setConfirmOpen(true)
   }
 
@@ -313,6 +294,7 @@ export function AssignWorkersForm() {
       <OperationForm
         onSubmit={handleFormSubmit}
         bodyClassName="space-y-6"
+        notice={<WriteNotice />}
         actions={
           <>
             <ActionButton
@@ -351,59 +333,11 @@ export function AssignWorkersForm() {
           </>
         }
       >
-        {/* Workspace SID */}
         {!management && (
-          <div data-worker-workspace-field className="space-y-2">
-            <Label htmlFor="skill-workspace">
-              {strings.taskrouter.assignWorkers.workspaceSidLabel}
-            </Label>
-            <WorkspaceInput
-              id="skill-workspace"
-              aria-describedby={
-                fieldErrors.workspaceSid ? "skill-workspace-error" : undefined
-              }
-              aria-invalid={!!fieldErrors.workspaceSid}
-              storageKey={WS_SIDS_KEY}
-              environmentId={activeEnvironment?.id}
-              value={workspaceSid}
-              onChange={(v) => {
-                setWorkspaceSid(v)
-                if (fieldErrors.workspaceSid)
-                  setFieldErrors((prev) => {
-                    const next = { ...prev }
-                    delete next.workspaceSid
-                    return next
-                  })
-              }}
-              placeholder={strings.common.placeholders.workspaceSid}
-              disabled={status === "running"}
-            />
-            {fieldErrors.workspaceSid && (
-              <p
-                id="skill-workspace-error"
-                className="text-xs text-destructive"
-              >
-                {fieldErrors.workspaceSid}
-              </p>
-            )}
-          </div>
-        )}
-
-        {!management && (
-          <fieldset
-            className="space-y-2"
-            disabled={status === "running"}
-            aria-describedby="skill-workers-hint"
-          >
+          <fieldset className="space-y-2" disabled={status === "running"}>
             <legend className="mb-2 text-sm font-medium">
               {strings.taskrouter.assignWorkers.workersLabel}
             </legend>
-            <p
-              id="skill-workers-hint"
-              className="text-xs text-muted-foreground"
-            >
-              {strings.taskrouter.fetchWorker.identifierHint}
-            </p>
             <>
               <div className="min-w-0 flex-1 space-y-2">
                 {workers.map((worker, index) => (
@@ -539,111 +473,70 @@ export function AssignWorkersForm() {
         </AlertDialogContent>
       </AlertDialogRoot>
 
-      {/* Progress bar */}
-      {progress && status === "running" && (
-        <div className="mt-5 space-y-1">
-          <div className="flex justify-between text-xs text-muted-foreground">
-            <span>
-              {progress.current} / {progress.total}
-            </span>
-            <span>
-              {Math.round((progress.current / progress.total) * 100)}%
-            </span>
-          </div>
-          <div
-            role="progressbar"
-            aria-label={strings.common.operationProgress}
-            aria-valuemin={0}
-            aria-valuenow={progress.current}
-            aria-valuemax={progress.total}
-            className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
-          >
-            <div
-              className="h-full bg-primary transition-all duration-300"
-              style={{
-                width: `${(progress.current / progress.total) * 100}%`,
-              }}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Summary banner */}
-      {summary && status === "done" && (
-        <div className="mt-5 rounded-lg border border-border bg-muted/50 px-4 py-3 text-sm">
-          <span className="font-medium text-success dark:text-success">
-            {strings.taskrouter.assignWorkers.summary.updated(
-              summary.totalUpdated
-            )}
-          </span>{" "}
-          &middot;{" "}
-          <span className="text-muted-foreground">
-            {strings.taskrouter.assignWorkers.summary.skipped(
-              summary.totalSkipped
-            )}
-          </span>
-          {summary.totalErrors > 0 && (
-            <>
-              {" "}
-              &middot;{" "}
-              <span className="font-medium text-destructive">
-                {strings.taskrouter.assignWorkers.summary.errors(
-                  summary.totalErrors
-                )}
-              </span>
-            </>
-          )}
-        </div>
-      )}
-
-      <OperationResults results={results} />
-      <OperationRecovery
-        status={
-          status === "done" &&
-          results.some((result) => result.status !== "success")
-            ? "error"
-            : status
-        }
+      <OperationReopenBar
+        status={status}
+        results={results}
+        onReopen={() => setSheetOpen(true)}
       />
-      {/* Log output */}
-      {logs.length > 0 && (
-        <div className="mt-5 space-y-2">
-          <p className="text-xs font-medium tracking-normal text-muted-foreground">
-            {strings.common.logOfOperations}
-          </p>
-          <LogOutput entries={logs} />
-        </div>
-      )}
+      <OperationSheet
+        open={sheetOpen}
+        onOpenChange={setSheetOpen}
+        status={status}
+        description={strings.taskrouter.assignWorkers.sheetDescription(
+          skill.trim(),
+          emails.length,
+          activeEnvironment?.name ?? ""
+        )}
+        results={results}
+        logs={logs}
+        progress={progress}
+        summary={
+          summary
+            ? [
+                strings.taskrouter.assignWorkers.summary.updated(
+                  summary.totalUpdated
+                ),
+                strings.taskrouter.assignWorkers.summary.skipped(
+                  summary.totalSkipped
+                ),
+                summary.totalErrors > 0 &&
+                  strings.taskrouter.assignWorkers.summary.errors(
+                    summary.totalErrors
+                  ),
+              ]
+                .filter(Boolean)
+                .join(" · ")
+            : undefined
+        }
+        onCancel={handleAbort}
+      />
 
       {/* History */}
       {history.length > 0 && (
         <RecentHistory onClear={clearHistory}>
           {history.map((h, i) => (
-            <RecentHistoryItem key={i}>
-              <span className="tabular-nums">{fmtTs(h.ts)}</span>
-              {" — "}
-              <span className="font-mono font-semibold break-all text-foreground select-text">
-                {h.workspaceSid}
-              </span>
-              {" — "}
-              <span>{h.skill}</span>
-              {" — "}
-              {strings.taskrouter.assignWorkers.history.item(h.updated)}
-              {h.skipped > 0 && (
-                <span>
-                  {strings.taskrouter.assignWorkers.history.itemSkipped(
-                    h.skipped
+            <RecentHistoryItem
+              key={i}
+              title={h.workspaceSid}
+              date={fmtTs(h.ts)}
+              detail={
+                <>
+                  {h.skill} ·{" "}
+                  {strings.taskrouter.assignWorkers.history.item(h.updated)}
+                  {h.skipped > 0 &&
+                    strings.taskrouter.assignWorkers.history.itemSkipped(
+                      h.skipped
+                    )}
+                  {h.errors > 0 && (
+                    <span className="text-destructive">
+                      {strings.taskrouter.assignWorkers.history.itemErrors(
+                        h.errors
+                      )}
+                    </span>
                   )}
-                </span>
-              )}
-              {h.errors > 0 && (
-                <span className="text-destructive">
-                  {strings.taskrouter.assignWorkers.history.itemErrors(
-                    h.errors
-                  )}
-                </span>
-              )}
-            </RecentHistoryItem>
+                </>
+              }
+            />
           ))}
         </RecentHistory>
       )}

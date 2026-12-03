@@ -71,7 +71,7 @@ export function TaskCard({ task }: { task: SearchTaskResult }) {
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="flex min-w-0 flex-col gap-1">
-            <CardTitle className="font-heading text-sm leading-relaxed break-all">
+            <CardTitle className="text-sm leading-relaxed break-all">
               {task.sid}
             </CardTitle>
           </div>
@@ -157,7 +157,7 @@ export function TaskCard({ task }: { task: SearchTaskResult }) {
           </p>
           <JsonBlock
             value={task.attributes}
-            className="max-h-64 overflow-x-auto overflow-y-auto rounded-md bg-muted/60 px-3 py-2 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap"
+            className="max-h-64 overflow-x-auto overflow-y-auto rounded-md px-3 py-2 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap"
           />
         </div>
       </CardContent>

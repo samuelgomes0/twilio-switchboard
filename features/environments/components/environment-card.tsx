@@ -7,7 +7,6 @@ import { ActionButton } from "@/components/action-button"
 
 import { Check, CheckCircle2 } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
 import { MaskedToken } from "@/features/environments/components/masked-token"
 import { type TwilioEnvironment } from "@/features/environments/storage"
 import { STORED_KEY_LABELS, STORED_KEYS } from "@/lib/stored-keys"
@@ -51,12 +50,7 @@ export function EnvironmentCard({
   )
 
   return (
-    <div
-      className={cn(
-        "environment-row rounded-2xl border p-6 transition-colors",
-        isActive ? "border-input bg-muted" : "border-border bg-card"
-      )}
-    >
+    <div className={cn("environment-row px-5 py-4")}>
       <div className="flex flex-col items-start justify-between gap-4 xl:flex-row">
         <div className="w-full min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -67,40 +61,56 @@ export function EnvironmentCard({
               {env.name}
             </span>
             {isActive && (
-              <span className="shrink-0 rounded-full bg-success-soft px-2 py-0.5 text-xs font-semibold text-success dark:text-success">
+              <span className="helper-text shrink-0 rounded-full bg-success-soft px-2 font-semibold text-success dark:text-success">
                 {strings.environments.card.active}
               </span>
             )}
           </div>
           <div className="space-y-0.5 pl-0">
-            <div className="credential-row text-xs text-muted-foreground">
-              <span className="w-16 shrink-0">
+            <div className="credential-row helper-text text-muted-foreground">
+              <span className="shrink-0">
                 {strings.environments.card.accountSidLabel}
               </span>
               <span className="min-w-0 font-mono break-all">
                 {env.accountSid}
               </span>
             </div>
-            <div className="credential-row text-xs text-muted-foreground">
-              <span className="w-16 shrink-0">
+            <div className="credential-row helper-text text-muted-foreground">
+              <span className="shrink-0">
                 {strings.environments.card.authTokenLabel}
               </span>
               <MaskedToken token={env.authToken} />
+            </div>
+            <div className="credential-row helper-text text-muted-foreground">
+              <span className="shrink-0">
+                {strings.environments.card.workspaceLabel}
+              </span>
+              {env.workspace ? (
+                <span className="min-w-0 break-words">
+                  {env.workspace.friendlyName || env.workspace.sid}
+                  <span className="ml-1 font-mono break-all">
+                    ({env.workspace.sid})
+                  </span>
+                </span>
+              ) : (
+                <span className="min-w-0 break-words text-warning">
+                  {strings.environments.card.workspaceMissing}
+                </span>
+              )}
             </div>
           </div>
         </div>
 
         <ActionBar>
           {!isActive && (
-            <Button
-              size="xs"
-              variant="outline"
+            <ActionButton
+              action="primary"
               onClick={onSelect}
-              className="gap-1"
+              aria-label={strings.environments.card.selectAriaLabel(env.name)}
             >
-              <Check className="size-3" />
+              <Check aria-hidden="true" />
               {strings.environments.card.selectButton}
-            </Button>
+            </ActionButton>
           )}
           <ActionButton
             action="edit"
@@ -122,7 +132,7 @@ export function EnvironmentCard({
         <div className="mt-3 space-y-2 border-t border-border pt-3">
           {savedValues.map(({ label, values }) => (
             <div key={label}>
-              <p className="mb-1 text-xs font-semibold tracking-normal text-muted-foreground">
+              <p className="helper-text mb-1 font-semibold tracking-normal text-muted-foreground">
                 {label}
               </p>
               <div className="flex flex-wrap gap-1">
@@ -130,7 +140,7 @@ export function EnvironmentCard({
                   <span
                     key={v}
                     title={v}
-                    className="rounded border border-border bg-muted/60 px-1.5 py-0.5 font-mono text-xs text-muted-foreground"
+                    className="rounded border border-border bg-muted/60 px-1.5 py-0.5 font-mono text-[0.8125rem] text-muted-foreground"
                   >
                     {truncate(v)}
                   </span>

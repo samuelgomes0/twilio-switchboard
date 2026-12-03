@@ -123,9 +123,14 @@ export async function closeConversations(
       signal?.throwIfAborted()
       const sid = conv.conversationSid
       try {
-        await client.conversations.v1
-          .conversations(sid)
-          .update({ state: "closed" })
+        const resource = client.conversations.v1.conversations(sid)
+        const current = await resource.fetch()
+        signal?.throwIfAborted()
+        if (current.state !== "active") {
+          emit(sseEvent("warning", strings.operationReview.skippedChanged))
+          continue
+        }
+        await resource.update({ state: "closed" })
         totalClosed++
         emit(sseEvent("success", strings.conversations.close.log.closed(sid)))
       } catch (error) {

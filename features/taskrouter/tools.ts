@@ -1,4 +1,4 @@
-import { Search, User } from "lucide-react"
+import { ListChecks, Search, User } from "lucide-react"
 
 import { strings } from "@/lib/strings"
 import type { Tool } from "@/lib/tool"
@@ -9,6 +9,13 @@ export const taskrouterTools: Tool[] = [
     description: strings.taskrouter.searchTasks.subtitle,
     href: "/taskrouter/search-tasks-by-sid-or-number",
     icon: Search,
+    available: true,
+  },
+  {
+    label: strings.taskrouter.closeTasksByQueue.title,
+    description: strings.taskrouter.closeTasksByQueue.subtitle,
+    href: "/taskrouter/close-tasks-by-queue",
+    icon: ListChecks,
     available: true,
   },
   {

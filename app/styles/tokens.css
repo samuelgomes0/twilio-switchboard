@@ -1,0 +1,269 @@
+/*
+ * Design tokens — três níveis (ver DESIGN.md):
+ *   1. Primitive  --neutral-*, --green-* …   valores brutos, nunca usados em componentes
+ *   2. Semantic   --background, --foreground, --border … propósito; é o que páginas e componentes consomem
+ *   3. Component  --control-height, --sidebar-width …     medidas de componentes
+ * O tema escuro redefine somente os tokens semânticos.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Primitive — neutros (quentes, quase sem croma) */
+  --neutral-0: #ffffff;
+  --neutral-50: #f6f6f4;
+  --neutral-100: #eeeeeb;
+  --neutral-150: #ecece9;
+  --neutral-200: #e4e4e0;
+  --neutral-250: #dededa;
+  --neutral-300: #d0d0cb;
+  --neutral-400: #a3a3a0;
+  --neutral-500: #85857e;
+  --neutral-550: #66665f;
+  --neutral-600: #55554f;
+  --neutral-700: #363636;
+  --neutral-750: #2a2a2a;
+  --neutral-800: #262626;
+  --neutral-850: #222222;
+  --neutral-875: #1a1a1a;
+  --neutral-900: #1a1a18;
+  --neutral-925: #121212;
+  --neutral-950: #0d0d0d;
+  --neutral-ink: #3a3a36;
+
+  /* Primitive — cores de destaque e estado */
+  --green-700: #14733a;
+  --green-400: #4ade80;
+  --amber-700: #8f5a06;
+  --amber-400: #facc15;
+  --red-600: #c81e1e;
+  --red-400: #f87171;
+  --blue-600: #1d4ed8;
+  --blue-400: #60a5fa;
+
+  /* Semantic — superfícies */
+  --background: var(--neutral-50);
+  --surface-1: var(--neutral-0);
+  --surface-2: var(--neutral-100);
+  --surface-elevated: var(--neutral-0);
+  --overlay: rgb(9 9 11 / 0.5);
+
+  /* Semantic — texto */
+  --foreground: var(--neutral-900);
+  --foreground-secondary: var(--neutral-600);
+  --foreground-tertiary: var(--neutral-550);
+  --foreground-disabled: var(--neutral-400);
+
+  /* Semantic — bordas e foco */
+  --border: var(--neutral-200);
+  --border-strong: var(--neutral-300);
+  --control-border: var(--border);
+  --ring: var(--neutral-900);
+
+  /* Semantic — acento (ações prioritárias, seleção) */
+  --primary: var(--neutral-900);
+  --primary-hover: var(--neutral-ink);
+  --primary-foreground: var(--neutral-0);
+  --primary-soft: color-mix(in srgb, var(--primary) 8%, var(--background));
+  --selection: color-mix(in oklch, var(--primary) 14%, transparent);
+
+  /* Semantic — feedback */
+  --success: var(--green-700);
+  --success-soft: color-mix(in srgb, var(--success) 8%, var(--background));
+  --warning: var(--amber-700);
+  --warning-soft: color-mix(in srgb, var(--warning) 8%, var(--background));
+  --destructive: var(--red-600);
+  --destructive-soft: color-mix(in srgb, var(--destructive) 8%, var(--background));
+  --destructive-hover: color-mix(in oklch, var(--destructive) 85%, black);
+  --destructive-foreground: var(--neutral-0);
+  --info: var(--blue-600);
+  --info-soft: color-mix(in srgb, var(--info) 8%, var(--background));
+
+  /* Semantic — aliases consumidos pelos primitives shadcn */
+  --card: var(--surface-1);
+  --card-foreground: var(--foreground);
+  --popover: var(--surface-elevated);
+  --popover-foreground: var(--foreground);
+  --secondary: var(--surface-2);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--surface-2);
+  --muted-foreground: var(--foreground-secondary);
+  --accent: var(--surface-2);
+  --accent-foreground: var(--foreground);
+  --input: var(--control-border);
+  --surface-subtle: var(--surface-1);
+  --canvas: var(--sidebar);
+  --sidebar: var(--neutral-150);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--neutral-250);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+
+  /* Semantic — dados */
+  --chart-1: var(--neutral-900);
+  --chart-2: var(--blue-600);
+  --chart-3: var(--green-700);
+  --chart-4: var(--amber-700);
+  --chart-5: var(--red-600);
+
+  /* Raio */
+  --radius: 0.875rem;
+  --radius-panel: 1.5rem;
+
+  /* Elevação — somente elementos flutuantes */
+  --shadow-overlay:
+    0 8px 24px -8px rgb(0 0 0 / 0.16), 0 2px 6px -2px rgb(0 0 0 / 0.08);
+
+  /* Motion */
+  --duration-instant: 75ms;
+  --duration-fast: 120ms;
+  --duration-normal: 180ms;
+  --duration-moderate: 240ms;
+  --duration-slow: 320ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --motion-fast: var(--duration-fast);
+
+  /* Camadas */
+  --layer-header: 20;
+  --layer-menu: 50;
+  --layer-dialog: 60;
+
+  /* Componente — dimensões */
+  --sidebar-width: 15rem;
+  --sidebar-width-collapsed: 3.25rem;
+  --header-height: 3.25rem;
+  --control-height: 2.25rem;
+  --row-height: 3.5rem;
+  --page-width: none;
+  --form-width: none;
+  --workspace-gutter: 1.5rem;
+  --space-section: 2rem;
+  --space-panel: 1.25rem;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: #101012;
+  --surface-1: #17181b;
+  --surface-2: #212226;
+  --surface-elevated: #1c1d21;
+  --overlay: rgb(0 0 0 / 0.6);
+
+  --foreground: #f5f5f4;
+  --foreground-secondary: var(--neutral-400);
+  --foreground-tertiary: #92928e;
+  --foreground-disabled: var(--neutral-600);
+
+  --border: #26272b;
+  --border-strong: #3a3b40;
+  --control-border: var(--border);
+  --ring: #f5f5f4;
+
+  --primary: #f5f5f4;
+  --primary-hover: #ffffff;
+  --primary-foreground: var(--neutral-925);
+
+  --sidebar: #1c1d20;
+  --sidebar-accent: #101012;
+
+  --success: var(--green-400);
+  --warning: var(--amber-400);
+  --destructive: var(--red-400);
+  --destructive-hover: color-mix(in oklch, var(--destructive) 85%, white);
+  --destructive-foreground: var(--neutral-950);
+  --info: var(--blue-400);
+
+  --chart-1: #f5f5f4;
+  --chart-2: var(--blue-400);
+  --chart-3: var(--green-400);
+  --chart-4: var(--amber-400);
+  --chart-5: var(--red-400);
+
+  --shadow-overlay:
+    0 8px 24px -8px rgb(0 0 0 / 0.6), 0 2px 6px -2px rgb(0 0 0 / 0.4);
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-heading: var(--font-sans);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-elevated: var(--surface-elevated);
+  --color-tertiary: var(--foreground-tertiary);
+  --color-border-strong: var(--border-strong);
+  --color-control-border: var(--control-border);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* Raio: xs 2 · sm 8 · md 12 · lg 14 · xl 18 · panel 24 */
+  --radius-xs: 2px;
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  /* Escala tipográfica (tamanho / altura de linha) */
+  --text-caption: 0.6875rem;
+  --text-caption--line-height: 1rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.125rem;
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1.125rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.625rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-display: 1.75rem;
+  --text-display--line-height: 2.25rem;
+
+}

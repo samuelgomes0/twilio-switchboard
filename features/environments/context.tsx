@@ -56,7 +56,8 @@ function EnvironmentProvider({ children }: { children: React.ReactNode }) {
         previous.id === active.id &&
         (previous.accountSid !== active.accountSid ||
           previous.authToken !== active.authToken ||
-          previous.name !== active.name)
+          previous.name !== active.name ||
+          previous.workspace?.sid !== active.workspace?.sid)
       )
         bumpActiveEnvironmentRevision()
       snapshotRef.current = { active }
@@ -89,9 +90,24 @@ function EnvironmentProvider({ children }: { children: React.ReactNode }) {
   ) {
     return mutateEnvironments((current) =>
       current.some((environment) => environment.id === id)
-        ? current.map((environment) =>
-            environment.id === id ? { id, ...updates } : environment
-          )
+        ? current.map((environment) => {
+            if (environment.id !== id) return environment
+            const workspace =
+              updates.workspace === undefined
+                ? environment.workspace
+                : updates.workspace
+            const retainedPreviousWorkspace =
+              workspace?.sid === environment.workspace?.sid
+            return {
+              id,
+              ...updates,
+              workspace:
+                environment.accountSid !== updates.accountSid &&
+                retainedPreviousWorkspace
+                  ? null
+                  : workspace,
+            }
+          })
         : null
     )
   }

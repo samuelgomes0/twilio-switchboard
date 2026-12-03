@@ -9,8 +9,13 @@ const credentials = {
   accountSid: `AC${"1".repeat(32)}`,
   authToken: "0".repeat(32),
 }
-const environment = { id: "environment-a", name: "Teste", ...credentials }
 const workspace = { sid, friendlyName: "Atendimento" }
+const environmentWithoutWorkspace = {
+  id: "environment-a",
+  name: "Teste",
+  ...credentials,
+}
+const environment = { ...environmentWithoutWorkspace, workspace }
 const request = (body) =>
   new Request("http://localhost/api/taskrouter/workspaces/list", {
     method: "POST",
@@ -169,153 +174,268 @@ test("Workspace route forwards credentials in the body and sanitizes upstream fa
   assert.equal((await failed.text()).includes(credentials.authToken), false)
 })
 
-test("Workspace storage is scoped, rejects corrupt records and preserves legacy suggestions", (t) => {
-  const { storage, events } = browser(t)
-  const { readSelectedWorkspace, saveSelectedWorkspace } = createLoader()(
-    "features/taskrouter/lib/workspace-storage.ts"
+test("environment storage keeps legacy choices and Variables without using them as bindings", async (t) => {
+  const { storage } = browser(t)
+  const { getEnvironments, mutateEnvironments } = createLoader()(
+    "features/environments/storage.ts"
   )
+  const key = "twilio-environments"
+  const legacyKey = `switchboard:taskrouter-workspace:${environment.id}`
+  const legacy = environmentWithoutWorkspace
+  const other = {
+    ...environment,
+    id: "environment-b",
+    workspace: { ...workspace, sid: otherSid },
+  }
+  storage.set(key, JSON.stringify([legacy, other]))
+  storage.set(legacyKey, JSON.stringify(workspace))
   storage.set("switchboard:workspace-sids", JSON.stringify([sid]))
-  assert.equal(readSelectedWorkspace("a"), null)
-  assert.equal(saveSelectedWorkspace("a", workspace), true)
+  assert.deepEqual(getEnvironments(), [legacy, other])
   assert.equal(
-    saveSelectedWorkspace("b", { sid: otherSid, friendlyName: "Outra conta" }),
-    true
-  )
-  assert.deepEqual(readSelectedWorkspace("a"), workspace)
-  assert.equal(readSelectedWorkspace("b").sid, otherSid)
-  assert.equal(storage.get("switchboard:workspace-sids"), JSON.stringify([sid]))
-  for (const raw of [
-    "{",
-    "[]",
-    '{"sid":"WSbad","friendlyName":"Invalid"}',
-    JSON.stringify({ sid, friendlyName: 4 }),
-  ]) {
-    storage.set("switchboard:taskrouter-workspace:c", raw)
-    assert.equal(readSelectedWorkspace("c"), null)
-  }
-  assert.ok(events.includes("switchboard:storage-error"))
-  localStorage.setItem = () => {
-    throw new Error("quota")
-  }
-  assert.equal(
-    saveSelectedWorkspace("a", { sid: otherSid, friendlyName: "Novo" }),
+    await mutateEnvironments(() => [
+      { ...legacy, workspace: { sid: "invalid", friendlyName: "" } },
+    ]),
     false
   )
-  assert.deepEqual(readSelectedWorkspace("a"), workspace)
+  assert.deepEqual(getEnvironments(), [legacy, other])
+  assert.equal(
+    await mutateEnvironments((current) =>
+      current.map((entry) => (entry.id === legacy.id ? environment : entry))
+    ),
+    true
+  )
+  assert.deepEqual(getEnvironments(), [environment, other])
+  assert.equal(storage.get(legacyKey), JSON.stringify(workspace))
+  assert.equal(storage.get("switchboard:workspace-sids"), JSON.stringify([sid]))
 })
 
-test("Workspace provider restores only its environment selection and persists manual choices", (t) => {
-  const { storage, flush } = browser(t)
-  storage.set(
-    `switchboard:taskrouter-workspace:${environment.id}`,
-    JSON.stringify(workspace)
+test("TaskRouter gate only mounts operation forms for the active environment's explicit binding", () => {
+  let activeEnvironment = null
+  const children = "operation"
+  const harness = componentHarness(
+    "features/taskrouter/components/workspace-context.tsx",
+    "TaskrouterWorkspaceGate",
+    {
+      "@/features/environments/context": {
+        useEnvironment: () => ({ activeEnvironment }),
+      },
+    },
+    { children }
   )
-  const create = (id) =>
-    componentHarness(
-      "features/taskrouter/components/workspace-context.tsx",
-      "TaskrouterWorkspaceProvider",
-      {
-        "@/features/environments/context": {
-          useEnvironment: () => ({ activeEnvironment: { ...environment, id } }),
+  assert.notEqual(harness.render(), children)
+  activeEnvironment = { ...environment, workspace: null }
+  assert.equal(harness.render().type.name, "WorkspaceRequired")
+  activeEnvironment = environment
+  assert.equal(harness.render(), children)
+  activeEnvironment = { ...environment, id: "unbound", workspace: undefined }
+  assert.equal(harness.render().type.name, "WorkspaceRequired")
+})
+
+test("changing the active binding increments the environment revision and switching restores only the new binding", async (t) => {
+  const { flush } = browser(t)
+  const other = { ...environment, id: "environment-b", workspace: null }
+  let environments = [environment, other]
+  let activeId = environment.id
+  let refresh
+  const harness = componentHarness(
+    "features/environments/context.tsx",
+    "EnvironmentProvider",
+    {
+      "@/features/environments/storage": {
+        getEnvironments: () => environments,
+        getActiveEnvironmentId: () => activeId,
+        setActiveEnvironmentId: (id) => {
+          activeId = id
+          return true
+        },
+        subscribeEnvironments: (listener) => {
+          refresh = listener
+          return () => {}
+        },
+        mutateEnvironments: async (change) => {
+          environments = change(environments)
+          refresh()
+          return true
         },
       },
-      { children: "content" }
-    )
-  const first = create(environment.id)
-  assert.equal(first.render().props.value.selectedWorkspace, null)
-  first.flushEffects()
-  flush()
-  assert.deepEqual(first.render().props.value.selectedWorkspace, workspace)
-  first
-    .render()
-    .props.value.selectWorkspace({ sid: otherSid, friendlyName: "Financeiro" })
-  assert.equal(first.render().props.value.selectedWorkspace.sid, otherSid)
-  const second = create("environment-b")
-  second.render()
-  second.flushEffects()
-  flush()
-  assert.equal(second.render().props.value.selectedWorkspace, null)
-  assert.equal(
-    JSON.parse(
-      storage.get(`switchboard:taskrouter-workspace:${environment.id}`)
-    ).sid,
-    otherSid
+      "@/lib/unsaved-changes": { confirmDiscardChanges: () => true },
+    }
   )
-  first.dispose()
-  second.dispose()
+  const render = () => harness.render().props.value
+  render()
+  harness.flushEffects()
+  flush()
+  assert.equal(render().activeEnvironment.workspace.sid, sid)
+  assert.equal(render().activeEnvironmentRevision, 0)
+  const binding = { sid: otherSid, friendlyName: "Financeiro" }
+  await render().updateEnvironment(environment.id, {
+    ...environment,
+    workspace: binding,
+  })
+  assert.deepEqual(render().activeEnvironment.workspace, binding)
+  assert.equal(render().activeEnvironmentRevision, 1)
+  await render().updateEnvironment(environment.id, {
+    ...environmentWithoutWorkspace,
+    authToken: "9".repeat(32),
+  })
+  assert.deepEqual(render().activeEnvironment.workspace, binding)
+  assert.equal(render().activeEnvironmentRevision, 2)
+  render().setActive(other.id)
+  assert.equal(render().activeEnvironment.workspace, null)
+  render().setActive(environment.id)
+  assert.deepEqual(render().activeEnvironment.workspace, binding)
+  await render().updateEnvironment(environment.id, {
+    ...environmentWithoutWorkspace,
+    accountSid: `AC${"2".repeat(32)}`,
+  })
+  assert.equal(render().activeEnvironment.workspace, null)
+  harness.dispose()
 })
 
-test("Workspace selector loads names and pages only on request; selection never triggers an operation", async (t) => {
-  const previous = globalThis.fetch
+test("Task history can only replay within the binding and a remount aborts the pending request", async (t) => {
+  const { storage, flush } = browser(t)
   const calls = []
-  const selected = []
-  const changes = []
-  globalThis.fetch = async (url, init) => {
-    calls.push({ url, body: JSON.parse(init.body) })
-    return Response.json({
-      workspaces: [
-        calls.length === 1
-          ? workspace
-          : { sid: otherSid, friendlyName: "Financeiro" },
-      ],
-      nextPageToken: calls.length === 1 ? "page-2" : null,
+  const taskSid = `WT${"3".repeat(32)}`
+  storage.set(
+    `switchboard:search-tasks-history:${environment.id}`,
+    JSON.stringify([
+      {
+        workspaceSid: otherSid,
+        mode: "phone",
+        phone: "+551100000000",
+        ts: 0,
+        count: 0,
+      },
+      { mode: "phone", phone: "+551100000001", ts: 0, count: 0 },
+      {
+        workspaceSid: sid,
+        mode: "sid",
+        taskSid,
+        ts: 0,
+        assignmentStatus: "pending",
+      },
+    ])
+  )
+  const previous = globalThis.fetch
+  globalThis.fetch = async (url, options) => {
+    calls.push({ url, body: JSON.parse(options.body), signal: options.signal })
+    return new Promise((_, reject) => {
+      options.signal.addEventListener(
+        "abort",
+        () => reject(options.signal.reason),
+        { once: true }
+      )
     })
   }
   t.after(() => {
     globalThis.fetch = previous
   })
   const harness = componentHarness(
-    "features/taskrouter/components/workspace-input.tsx",
-    "WorkspaceInput",
+    "features/taskrouter/components/search-tasks-form.tsx",
+    "SearchTasksForm",
     {
       "@/features/environments/context": {
         useEnvironment: () => ({ activeEnvironment: environment }),
       },
-      "./workspace-context": {
-        useTaskrouterWorkspace: () => ({
-          selectedWorkspace: null,
-          selectWorkspace: (item) => selected.push(item),
-        }),
-      },
     },
-    {
-      id: "workspace",
-      storageKey: "unused",
-      value: "",
-      onChange: (value) => changes.push(value),
-    }
+    { initialPhone: "+5511999999999", workspaceSid: otherSid }
   )
+  harness.render()
+  harness.flushEffects()
+  flush()
   harness.render()
   assert.equal(calls.length, 0)
-  harness.find((node) => node.props?.action === "refresh").props.onClick()
+  const history = harness.find((node) => node.type?.name === "RecentHistory")
+  const items = history.props.children
+  assert.equal(items.length, 1)
+  items[0].props.onSelect()
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].body.workspaceSid, sid)
+  assert.equal(calls[0].body.taskSid, taskSid)
+  harness.dispose()
+  assert.equal(calls[0].signal.aborted, true)
   await tick()
-  harness.render()
-  assert.equal(calls[0].url, "/api/taskrouter/workspaces/list")
-  assert.deepEqual(calls[0].body, credentials)
-  harness.find((node) => node.props?.action === "add").props.onClick()
-  await tick()
-  harness.render()
-  assert.equal(calls[1].body.pageToken, "page-2")
-  assert.ok(
-    harness.find(
-      (node) => node.type === "option" && node.props.value === otherSid
-    )
-  )
-  harness
-    .find((node) => node.props?.id === "workspace-choices")
-    .props.onChange({ target: { value: sid } })
-  assert.deepEqual(changes, [sid])
-  assert.deepEqual(selected, [workspace])
-  assert.equal(calls.length, 2)
-  harness.render()
   assert.equal(
-    harness.find((node) => node.props?.id === "workspace-choices"),
-    null
+    JSON.parse(
+      storage.get(`switchboard:search-tasks-history:${environment.id}`)
+    ).length,
+    3
   )
-  harness.find((node) => node.props?.action === "refresh").props.onClick()
+})
+
+test("queue search filters locally between keystrokes and then follows subsequent page tokens", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] })
+  const previous = globalThis.fetch
+  const calls = []
+  const currentQueue = { sid: `WQ${"1".repeat(32)}`, friendlyName: "Suporte" }
+  const laterQueue = { sid: `WQ${"2".repeat(32)}`, friendlyName: "Financeiro" }
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, "/api/taskrouter/queues/list")
+    const body = JSON.parse(options.body)
+    calls.push(body)
+    assert.equal(body.workspaceSid, sid)
+    switch (body.pageToken) {
+      case undefined:
+        return Response.json({ queues: [currentQueue], nextPageToken: "next" })
+      case "next":
+        return Response.json({ queues: [], nextPageToken: "last" })
+      case "last":
+        return Response.json({ queues: [laterQueue], nextPageToken: null })
+      default:
+        assert.fail("unexpected page token")
+    }
+  }
+  t.after(() => {
+    globalThis.fetch = previous
+  })
+  const harness = componentHarness(
+    "features/taskrouter/components/queue-picker.tsx",
+    "QueuePicker",
+    {
+      "@/features/environments/context": {
+        useEnvironment: () => ({ activeEnvironment: environment }),
+      },
+    },
+    { id: "queue", workspaceSid: sid, value: null, onSelect() {} }
+  )
+  function type(value) {
+    harness
+      .find((node) => node.props?.id === "queue")
+      .props.onChange({ target: { value } })
+    harness.render()
+    harness.flushEffects()
+  }
+  const option = (queue) =>
+    harness.find(
+      (node) => node.props?.role === "option" && node.props.id === `queue-options-${queue.sid}`
+    )
   harness.render()
-  assert.ok(harness.find((node) => node.props?.id === "workspace-choices"))
-  assert.equal(calls.length, 2)
+  harness.flushEffects()
+  await tick()
+  harness.render()
+  assert.deepEqual(
+    calls.map(({ pageToken }) => pageToken),
+    [undefined]
+  )
+  harness.find((node) => node.props?.id === "queue").props.onFocus()
+  harness.render()
+  assert.ok(option(currentQueue))
+  for (const value of ["f", "fi", "fin"]) {
+    type(value)
+    assert.equal(option(currentQueue), null)
+    t.mock.timers.tick(100)
+    assert.equal(calls.length, 1)
+  }
+  t.mock.timers.tick(200)
+  await tick()
+  await tick()
+  harness.render()
+  assert.deepEqual(
+    calls.map(({ pageToken }) => pageToken),
+    [undefined, "next", "last"]
+  )
+  assert.ok(option(laterQueue))
+  assert.equal(option(currentQueue), null)
   harness.dispose()
 })
 
@@ -332,14 +452,16 @@ test("individual Worker mode requires a lookup, uses its canonical SID and keeps
   )
   let context = harness.render().props.value
   assert.equal(context.mode, "individual")
-  const navigation = () => harness.find(node => node.props?.["aria-label"] === "Operações de Workers")
+  const navigation = () =>
+    harness.find(
+      (node) => node.props?.["aria-label"] === "Operações de Workers"
+    )
   assert.equal(navigation(), null)
   assert.equal(context.canWrite, false)
   assert.equal(
     context.acquireOperation("skills", () => {}),
     null
   )
-  context.setWorkspaceSid(sid)
   context.setIdentifier("Nome amigável")
   context = harness.render().props.value
   const worker = {
@@ -457,7 +579,6 @@ test("individual Worker re-reads after a write without duplicating query history
       this.selectedWorker = value
     },
     setWorkerLoading() {},
-    setWorkspaceSid() {},
     setIdentifier() {},
   }
   const harness = componentHarness(

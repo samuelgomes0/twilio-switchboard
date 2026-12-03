@@ -89,7 +89,7 @@ function VariableGroupSection({
   }
 
   return (
-    <div className="rounded-md border border-border bg-card">
+    <div>
       <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
         <span className="text-sm font-semibold">{group.label}</span>
         {!state.showAdd && (
@@ -118,7 +118,7 @@ function VariableGroupSection({
               <Input
                 id={`variable-add-${group.key}`}
                 aria-label={s.valueLabel}
-                className="w-full min-w-0 font-mono text-xs sm:flex-1"
+                className="min-w-0 font-mono placeholder:font-sans sm:flex-1"
                 value={state.addValue}
                 onChange={(e) => set({ addValue: e.target.value })}
                 placeholder={s.valuePlaceholder}
@@ -165,7 +165,7 @@ function VariableGroupSection({
                   <Input
                     id={`variable-edit-${group.key}-${i}`}
                     aria-label={s.valueLabel}
-                    className="w-full min-w-0 font-mono text-xs sm:flex-1"
+                    className="min-w-0 font-mono placeholder:font-sans sm:flex-1"
                     value={state.editValue}
                     onChange={(e) => set({ editValue: e.target.value })}
                     onKeyDown={(e) => {
@@ -272,7 +272,7 @@ export function VariablesManager() {
 
       {!activeEnvironment && <NoEnvironmentSelected className="mb-4" />}
       {activeEnvironment && (
-          <p className="mb-4 text-xs text-muted-foreground">
+          <p className="helper-text mb-6 text-muted-foreground">
             {s.environmentLabel}{" "}
             <span className="font-medium text-foreground">
               {activeEnvironment.name}

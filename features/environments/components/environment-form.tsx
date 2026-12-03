@@ -3,21 +3,29 @@ import { OperationForm } from "@/components/operation-form"
 
 import { ActionButton } from "@/components/action-button"
 
-import { CheckCircle2, Eye, EyeOff, Loader2, WifiOff } from "lucide-react"
+import { CheckCircle2, Eye, EyeOff, Loader2, PlugZap, WifiOff } from "lucide-react"
 import * as React from "react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { EnvironmentWorkspacePicker } from "@/features/environments/components/environment-workspace-picker"
+import type { WorkspaceSummary } from "@/features/taskrouter/types"
 import { strings } from "@/lib/strings"
 
 export interface FormState {
   name: string
   accountSid: string
   authToken: string
+  workspace?: WorkspaceSummary | null
 }
 
-const EMPTY_FORM: FormState = { name: "", accountSid: "", authToken: "" }
+const EMPTY_FORM: FormState = {
+  name: "",
+  accountSid: "",
+  authToken: "",
+  workspace: null,
+}
 
 type TestState = "idle" | "loading" | "success" | "error"
 
@@ -57,16 +65,44 @@ export function EnvironmentForm({
   const [testState, setTestState] = React.useState<TestState>("idle")
   const [testError, setTestError] = React.useState<string | null>(null)
   const testAbortRef = React.useRef<AbortController | null>(null)
+  const fieldRefs = React.useRef<
+    Partial<Record<keyof FormState, HTMLInputElement | null>>
+  >({})
   React.useEffect(() => () => testAbortRef.current?.abort(), [])
+
+  function focusFirstInvalid(invalid: Record<string, string>) {
+    const first = (["name", "accountSid", "authToken"] as const).find(
+      (field) => invalid[field]
+    )
+    if (first) fieldRefs.current[first]?.focus()
+  }
 
   const credentialsComplete =
     /^AC[a-f0-9]{32}$/i.test(form.accountSid.trim()) &&
     form.authToken.trim().length === 32
 
-  function handleChange(field: keyof FormState, value: string) {
+  const [accountChanged, setAccountChanged] = React.useState(false)
+
+  function handleChange(
+    field: "name" | "accountSid" | "authToken",
+    value: string
+  ) {
     testAbortRef.current?.abort()
     testAbortRef.current = null
-    setForm((prev) => ({ ...prev, [field]: value }))
+    // A Workspace belongs to one account: changing the Account SID drops the link,
+    // and going back to the original SID restores it.
+    const sameAccount =
+      field === "accountSid" &&
+      value.trim() === (initial?.accountSid.trim() ?? "")
+    if (field === "accountSid")
+      setAccountChanged(!sameAccount && !!form.workspace)
+    setForm((prev) => ({
+      ...prev,
+      [field]: value,
+      ...(field === "accountSid"
+        ? { workspace: sameAccount ? (initial?.workspace ?? null) : null }
+        : {}),
+    }))
     setTestState("idle")
     setTestError(null)
     if (errors[field]) {
@@ -84,6 +120,7 @@ export function EnvironmentForm({
     const errs = validateForm(form)
     if (Object.keys(errs).length > 0) {
       setErrors(errs)
+      focusFirstInvalid(errs)
       return
     }
     savingRef.current = true
@@ -94,6 +131,7 @@ export function EnvironmentForm({
         name: form.name.trim(),
         accountSid: form.accountSid.trim(),
         authToken: form.authToken.trim(),
+        workspace: form.workspace ?? null,
       })
       if (!saved) setSaveError(true)
     } catch {
@@ -118,6 +156,7 @@ export function EnvironmentForm({
     }
     if (Object.keys(credErrors).length > 0) {
       setErrors((prev) => ({ ...prev, ...credErrors }))
+      focusFirstInvalid(credErrors)
       return
     }
 
@@ -165,6 +204,24 @@ export function EnvironmentForm({
       bodyClassName="space-y-4"
       actions={
         <>
+          <Button
+            aria-busy={testState === "loading"}
+            type="button"
+            variant="outline"
+
+            disabled={!credentialsComplete || testState === "loading" || saving}
+            onClick={handleTest}
+            className="gap-1.5"
+          >
+            {testState === "loading" ? (
+              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <PlugZap className="size-3.5" aria-hidden="true" />
+            )}
+            {testState === "loading"
+              ? strings.environments.form.testingButton
+              : strings.environments.form.testButton}
+          </Button>
           <ActionButton
             action="save"
             type="submit"
@@ -181,24 +238,6 @@ export function EnvironmentForm({
           >
             {strings.environments.form.cancelButton}
           </ActionButton>
-          <Button
-            aria-busy={testState === "loading"}
-            type="button"
-            variant="outline"
-
-            disabled={!credentialsComplete || testState === "loading" || saving}
-            onClick={handleTest}
-            className="gap-1.5"
-          >
-            {testState === "loading" ? (
-              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-            ) : (
-              <span className="size-3.5" />
-            )}
-            {testState === "loading"
-              ? strings.environments.form.testingButton
-              : strings.environments.form.testButton}
-          </Button>
         </>
       }
     >
@@ -214,6 +253,9 @@ export function EnvironmentForm({
           </Label>
           <Input
             id="env-name"
+            ref={(element) => {
+              fieldRefs.current.name = element
+            }}
             autoFocus
             aria-describedby={errors.name ? "env-name-error" : undefined}
             placeholder={strings.environments.form.namePlaceholder}
@@ -222,7 +264,7 @@ export function EnvironmentForm({
             aria-invalid={!!errors.name}
           />
           {errors.name && (
-            <p id="env-name-error" className="text-xs text-destructive">
+            <p id="env-name-error" className="helper-text text-destructive">
               {errors.name}
             </p>
           )}
@@ -234,9 +276,10 @@ export function EnvironmentForm({
           </Label>
           <Input
             id="env-sid"
-            aria-describedby={
-              errors.accountSid ? "env-sid-error env-sid-hint" : "env-sid-hint"
-            }
+            ref={(element) => {
+              fieldRefs.current.accountSid = element
+            }}
+            aria-describedby={errors.accountSid ? "env-sid-error" : undefined}
             placeholder={strings.common.placeholders.accountSid}
             value={form.accountSid}
             onChange={(e) => handleChange("accountSid", e.target.value)}
@@ -247,13 +290,10 @@ export function EnvironmentForm({
             aria-invalid={!!errors.accountSid}
           />
           {errors.accountSid && (
-            <p id="env-sid-error" className="text-xs text-destructive">
+            <p id="env-sid-error" className="helper-text text-destructive">
               {errors.accountSid}
             </p>
           )}
-          <p id="env-sid-hint" className="text-xs text-muted-foreground">
-            {strings.environments.form.accountSidHint}
-          </p>
         </div>
 
         <div className="space-y-2">
@@ -265,10 +305,11 @@ export function EnvironmentForm({
             <div className="relative flex items-center">
               <Input
                 id="env-token"
+                ref={(element) => {
+                  fieldRefs.current.authToken = element
+                }}
                 aria-describedby={
-                  errors.authToken
-                    ? "env-token-error env-token-hint"
-                    : "env-token-hint"
+                  errors.authToken ? "env-token-error" : undefined
                 }
                 type={showToken ? "text" : "password"}
                 placeholder={strings.environments.form.authTokenPlaceholder}
@@ -300,21 +341,34 @@ export function EnvironmentForm({
           </div>
 
           {errors.authToken && (
-            <p id="env-token-error" className="text-xs text-destructive">
+            <p id="env-token-error" className="helper-text text-destructive">
               {errors.authToken}
             </p>
           )}
-          <p id="env-token-hint" className="text-xs text-muted-foreground">
-            {strings.environments.form.authTokenHint}
-          </p>
         </div>
+
+        <EnvironmentWorkspacePicker
+          id="env-workspace"
+          accountSid={form.accountSid}
+          authToken={form.authToken}
+          value={form.workspace ?? null}
+          onChange={(workspace) => {
+            setAccountChanged(false)
+            setForm((prev) => ({ ...prev, workspace }))
+          }}
+        />
+        {accountChanged && (
+          <p role="status" className="helper-text text-warning">
+            {strings.environments.form.workspace.changedAccount}
+          </p>
+        )}
 
         {/* Test credentials */}
         <div className="flex flex-wrap items-center gap-3">
           {testState === "success" && (
             <span
               role="status"
-              className="flex items-center gap-1.5 text-xs font-medium text-success dark:text-success"
+              className="helper-text flex items-center gap-1.5 font-medium text-success dark:text-success"
             >
               <CheckCircle2 className="size-3.5" />
               {strings.environments.form.testSuccess}
@@ -323,7 +377,7 @@ export function EnvironmentForm({
           {testState === "error" && (
             <span
               role="alert"
-              className="flex items-center gap-1.5 text-xs font-medium text-destructive"
+              className="helper-text flex items-center gap-1.5 font-medium text-destructive"
             >
               <WifiOff className="size-3.5" />
               {testError ?? strings.environments.form.testError}

@@ -127,7 +127,7 @@ export function ConversationMessagesSkeleton() {
         <div className="mb-3 flex items-center justify-between gap-4">
           <Skeleton className="h-4 w-24" />
         </div>
-        <div className="space-y-4 rounded-xl bg-muted/30 p-3 sm:p-4">
+        <div className="space-y-4 rounded-lg bg-muted/30 p-3 sm:p-4">
           {[false, true, false, true].map((customer, index) => (
             <div
               key={index}
@@ -135,7 +135,7 @@ export function ConversationMessagesSkeleton() {
             >
               <div
                 className={cn(
-                  "w-4/5 space-y-3 rounded-2xl border p-4 sm:w-2/3",
+                  "w-4/5 space-y-3 rounded-lg border p-4 sm:w-2/3",
                   customer
                     ? "rounded-br-sm border-primary/10 bg-primary/5"
                     : "rounded-bl-sm bg-card"

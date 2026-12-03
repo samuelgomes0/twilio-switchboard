@@ -14,7 +14,7 @@ export const REVIEW_LIMIT = 1000
 
 export function isOperationReview(
   value: unknown,
-  prefix: "CH",
+  prefix: "CH" | "WT",
   now = Date.now()
 ): value is OperationReview {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false

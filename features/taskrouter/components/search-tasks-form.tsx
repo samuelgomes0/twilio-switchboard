@@ -1,24 +1,23 @@
 "use client"
 
 import { useWorkspaceSid } from "./workspace-context"
-import { WorkspaceInput } from "./workspace-input"
 import { useBrowserState } from "@/components/use-browser-state"
 import { TaskCard } from "./task-result-card"
 
 import { PageHeader } from "@/components/page-header"
 
-import { OperationForm } from "@/components/operation-form"
+import { LookupForm } from "@/components/lookup-form"
 
 import { ActionButton } from "@/components/action-button"
 import { NoEnvironmentSelected } from "@/components/no-environment-selected"
 import { inferChannel } from "@/features/taskrouter/lib/infer-channel"
 
-import { Loader2, Search } from "lucide-react"
+import { Loader2 } from "lucide-react"
 import * as React from "react"
 
+import { ResultReopenBar, ResultSheet } from "@/components/result-sheet"
 import { RecentHistory, RecentHistoryItem } from "@/components/recent-history"
 import { SearchInput } from "@/components/search-input"
-import { Label } from "@/components/ui/label"
 import { useEnvironment } from "@/features/environments/context"
 import type { SearchTaskResult, TaskData } from "@/features/taskrouter/types"
 import { MAX_HISTORY } from "@/lib/constants"
@@ -28,9 +27,7 @@ import {
   pushHistory,
   readHistory,
 } from "@/lib/operation-history"
-import { STORED_KEYS } from "@/lib/stored-keys"
 import { strings } from "@/lib/strings"
-import { cn } from "@/lib/utils"
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -58,7 +55,6 @@ type HistoryEntry = SidHistoryEntry | PhoneHistoryEntry
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const HISTORY_KEY = "switchboard:search-tasks-history"
-const WS_SID_RE = /^WS[a-fA-F0-9]{32}$/i
 const TASK_SID_RE = /^WT[a-fA-F0-9]{32}$/i
 
 // ─── Formatting ──────────────────────────────────────────────────────────────
@@ -107,10 +103,12 @@ export function SearchTasksForm({
   const [mode, setMode] = React.useState<SearchMode>(
     phoneFromLink ? "phone" : "sid"
   )
-  const [workspaceSid, setWorkspaceSid] = useWorkspaceSid()
+  const workspaceSid = useWorkspaceSid()
   const [taskSid, setTaskSid] = React.useState("")
   const [phone, setPhone] = React.useState(phoneFromLink)
   const [hasMore, setHasMore] = React.useState(false)
+  const [sheetOpen, setSheetOpen] = React.useState(false)
+  const [searchedValue, setSearchedValue] = React.useState("")
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>(
@@ -147,17 +145,18 @@ export function SearchTasksForm({
 
   async function runSearch(
     requestedMode = mode,
-    requestedValue = mode === "sid" ? taskSid.trim() : phone.trim(),
-    requestedWorkspaceSid = workspaceSid.trim()
+    requestedValue = mode === "sid" ? taskSid.trim() : phone.trim()
   ) {
     if (
       !activeEnvironment ||
       loading ||
       abortRef.current ||
-      !requestedWorkspaceSid ||
+      !workspaceSid ||
       !requestedValue
     )
       return
+    setSearchedValue(requestedValue)
+    setSheetOpen(true)
     setLoading(true)
     setError(null)
     setTasks(null)
@@ -171,7 +170,7 @@ export function SearchTasksForm({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            workspaceSid: requestedWorkspaceSid,
+            workspaceSid: workspaceSid,
             taskSid: requestedValue,
             accountSid: activeEnvironment.accountSid,
             authToken: activeEnvironment.authToken,
@@ -189,7 +188,7 @@ export function SearchTasksForm({
         const entry: SidHistoryEntry = {
           ts: Date.now(),
           mode: "sid",
-          workspaceSid: requestedWorkspaceSid,
+          workspaceSid: workspaceSid,
           taskSid: result.sid,
           assignmentStatus: result.assignmentStatus,
           taskQueueFriendlyName: result.taskQueueFriendlyName,
@@ -201,7 +200,7 @@ export function SearchTasksForm({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            workspaceSid: requestedWorkspaceSid,
+            workspaceSid: workspaceSid,
             phoneNumber: requestedValue,
             accountSid: activeEnvironment.accountSid,
             authToken: activeEnvironment.authToken,
@@ -224,7 +223,7 @@ export function SearchTasksForm({
         const entry: PhoneHistoryEntry = {
           ts: Date.now(),
           mode: "phone",
-          workspaceSid: requestedWorkspaceSid,
+          workspaceSid: workspaceSid,
           phone: json.phone,
           count: json.tasks.length,
         }
@@ -245,8 +244,6 @@ export function SearchTasksForm({
     e.preventDefault()
     if (!canSubmit) return
     const errs: Record<string, string> = {}
-    if (!WS_SID_RE.test(workspaceSid.trim()))
-      errs.workspaceSid = strings.common.workspaceSidInvalid
     if (mode === "sid" && !TASK_SID_RE.test(taskSid.trim()))
       errs.taskSid = strings.taskrouter.searchTasks.taskSidInvalid
     if (Object.keys(errs).length > 0) {
@@ -262,6 +259,10 @@ export function SearchTasksForm({
     setHistory([])
   }
 
+  const reusableHistory = history.filter(
+    (entry) => entry.workspaceSid === workspaceSid
+  )
+
   const searchAction = (
     <>
       <ActionButton
@@ -270,10 +271,8 @@ export function SearchTasksForm({
         type="submit"
         disabled={!canSubmit}
       >
-        {loading ? (
+        {loading && (
           <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-        ) : (
-          <Search className="size-3.5" />
         )}
         {strings.taskrouter.searchTasks.submit}
       </ActionButton>
@@ -296,18 +295,11 @@ export function SearchTasksForm({
       )}
 
       {/* Mode toggle */}
-      <div className="mb-4 flex rounded-lg border border-border bg-muted/40 p-0.5">
+      <div className="segmented">
         <button
           aria-pressed={mode === "sid"}
           type="button"
           onClick={() => handleModeChange("sid")}
-          className={cn(
-            "focus-visible:outline-2 focus-visible:outline-ring",
-            "flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-all",
-            mode === "sid"
-              ? "bg-background text-foreground"
-              : "text-muted-foreground hover:text-foreground"
-          )}
         >
           {strings.taskrouter.searchTasks.modeSid}
         </button>
@@ -315,213 +307,141 @@ export function SearchTasksForm({
           aria-pressed={mode === "phone"}
           type="button"
           onClick={() => handleModeChange("phone")}
-          className={cn(
-            "focus-visible:outline-2 focus-visible:outline-ring",
-            "flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-all",
-            mode === "phone"
-              ? "bg-background text-foreground"
-              : "text-muted-foreground hover:text-foreground"
-          )}
         >
           {strings.taskrouter.searchTasks.modePhone}
         </button>
       </div>
 
       {/* Form */}
-      <OperationForm
+      <LookupForm
         onSubmit={handleSubmit}
-        bodyClassName="space-y-6"
-        actions={searchAction}
+        label={
+          mode === "sid"
+            ? strings.taskrouter.searchTasks.taskSidLabel
+            : strings.taskrouter.searchTasks.phoneLabel
+        }
+        htmlFor={mode === "sid" ? "taskSid" : "phone"}
+        submit={searchAction}
+        hint={
+          mode === "sid" &&
+          fieldErrors.taskSid && (
+            <p id="task-sid-feedback" className="helper-text text-destructive">
+              {fieldErrors.taskSid}
+            </p>
+          )
+        }
       >
-        <div className="space-y-2">
-          <Label htmlFor="workspaceSid">
-            {strings.taskrouter.searchTasks.workspaceSidLabel}
-          </Label>
-          <WorkspaceInput
-            id="workspaceSid"
-            className="search-control"
+        {mode === "sid" ? (
+          <SearchInput
+            id="taskSid"
             aria-describedby={
-              fieldErrors.workspaceSid
-                ? "task-workspace-error task-workspace-hint"
-                : "task-workspace-hint"
+              fieldErrors.taskSid ? "task-sid-feedback" : undefined
             }
-            aria-invalid={!!fieldErrors.workspaceSid}
-            storageKey={STORED_KEYS.workspaceSids}
-            environmentId={activeEnvironment?.id}
-            value={workspaceSid}
-            onChange={(v) => {
-              setWorkspaceSid(v)
-              if (fieldErrors.workspaceSid)
+            value={taskSid}
+            onChange={(e) => {
+              setTaskSid(e.target.value)
+              if (fieldErrors.taskSid)
                 setFieldErrors((p) => {
                   const n = { ...p }
-                  delete n.workspaceSid
+                  delete n.taskSid
                   return n
                 })
             }}
-            placeholder={strings.common.placeholders.workspaceSid}
+            placeholder={strings.common.placeholders.taskSid}
             disabled={loading}
+            className="min-w-0 flex-1 font-mono"
+            aria-invalid={!!fieldErrors.taskSid}
           />
-          <p id="task-workspace-hint" className="text-xs text-muted-foreground">
-            {strings.common.workspaceSidHint}
-          </p>
-          {fieldErrors.workspaceSid && (
-            <p id="task-workspace-error" className="text-xs text-destructive">
-              {fieldErrors.workspaceSid}
-            </p>
-          )}
-        </div>
-
-        {mode === "sid" ? (
-          <div className="space-y-2">
-            <Label htmlFor="taskSid">
-              {strings.taskrouter.searchTasks.taskSidLabel}
-            </Label>
-
-            <SearchInput
-              id="taskSid"
-              aria-describedby="task-sid-feedback"
-              value={taskSid}
-              onChange={(e) => {
-                setTaskSid(e.target.value)
-                if (fieldErrors.taskSid)
-                  setFieldErrors((p) => {
-                    const n = { ...p }
-                    delete n.taskSid
-                    return n
-                  })
-              }}
-              placeholder={strings.common.placeholders.taskSid}
-              disabled={loading}
-              className="min-w-0 flex-1 font-mono"
-              aria-invalid={!!fieldErrors.taskSid}
-            />
-
-            {fieldErrors.taskSid ? (
-              <p id="task-sid-feedback" className="text-xs text-destructive">
-                {fieldErrors.taskSid}
-              </p>
-            ) : (
-              <p
-                id="task-sid-feedback"
-                className="text-xs text-muted-foreground"
-              >
-                {strings.taskrouter.searchTasks.taskSidHint}
-              </p>
-            )}
-          </div>
         ) : (
-          <div className="space-y-2">
-            <Label htmlFor="phone">
-              {strings.taskrouter.searchTasks.phoneLabel}
-            </Label>
+          <SearchInput
+            id="phone"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder={strings.common.placeholders.phone}
+            disabled={loading}
+            className="min-w-0 flex-1"
+          />
+        )}
+      </LookupForm>
 
-            <SearchInput
-              id="phone"
-              aria-describedby="task-phone-hint"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder={strings.common.placeholders.phone}
-              disabled={loading}
-              className="min-w-0 flex-1"
-            />
-
-            <p id="task-phone-hint" className="text-xs text-muted-foreground">
-              {strings.taskrouter.searchTasks.phoneLabelHint}
-            </p>
+      <ResultReopenBar
+        visible={!sheetOpen && (loading || tasks !== null || !!error)}
+        onReopen={() => setSheetOpen(true)}
+      />
+      <ResultSheet
+        open={sheetOpen}
+        onOpenChange={setSheetOpen}
+        description={searchedValue}
+      >
+        {/* Error */}
+        {error && (
+          <div
+            role="alert"
+            className="rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+          >
+            {error}
           </div>
         )}
-      </OperationForm>
 
-      {/* Error */}
-      {error && (
-        <div
-          role="alert"
-          className="mt-5 rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive"
-        >
-          {error}
-        </div>
-      )}
+        {/* Loading */}
+        {loading && (
+          <div
+            role="status"
+            className="flex items-center gap-2 text-sm text-muted-foreground"
+          >
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            {strings.common.processing}
+          </div>
+        )}
 
-      {/* Loading */}
-      {loading && (
-        <div
-          role="status"
-          className="mt-6 flex items-center gap-2 text-sm text-muted-foreground"
-        >
-          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-          {strings.common.processing}
-        </div>
-      )}
-
-      {/* Results */}
-      {tasks !== null && !loading && (
-        <div className="mt-6 space-y-4">
-          {mode === "phone" && (
-            <p className="text-sm font-medium text-foreground">
-              {tasks.length === 0
-                ? strings.taskrouter.searchTasks.result.none
-                : strings.taskrouter.searchTasks.result.count(tasks.length)}
-            </p>
-          )}
-          {hasMore && (
-            <p
-              role="status"
-              className="rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning"
-            >
-              {strings.taskrouter.searchTasks.result.limitWarning}
-            </p>
-          )}
-          {tasks.map((task) => (
-            <TaskCard key={task.sid} task={task} />
-          ))}
-        </div>
-      )}
+        {/* Results */}
+        {tasks !== null && !loading && (
+          <div className="space-y-4">
+            {mode === "phone" && (
+              <p className="text-sm font-medium text-foreground">
+                {tasks.length === 0
+                  ? strings.taskrouter.searchTasks.result.none
+                  : strings.taskrouter.searchTasks.result.count(tasks.length)}
+              </p>
+            )}
+            {hasMore && (
+              <p
+                role="status"
+                className="rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning"
+              >
+                {strings.taskrouter.searchTasks.result.limitWarning}
+              </p>
+            )}
+            {tasks.map((task) => (
+              <TaskCard key={task.sid} task={task} />
+            ))}
+          </div>
+        )}
+      </ResultSheet>
 
       {/* History */}
-      {history.length > 0 && (
+      {reusableHistory.length > 0 && (
         <RecentHistory onClear={clearHistory}>
-          {history.map((h, i) => (
+          {reusableHistory.map((h, i) => (
             <RecentHistoryItem
               key={i}
+              title={h.mode === "sid" ? h.taskSid : h.phone}
+              date={fmtTs(h.ts)}
+              detail={
+                h.mode === "sid"
+                  ? [h.assignmentStatus, h.taskQueueFriendlyName]
+                      .filter(Boolean)
+                      .join(" · ")
+                  : strings.taskrouter.searchTasks.history.itemPhone(h.count)
+              }
               onSelect={() => {
-                const historyWorkspaceSid = h.workspaceSid ?? workspaceSid
-                setWorkspaceSid(historyWorkspaceSid)
                 setMode(h.mode)
                 if (h.mode === "sid") setTaskSid(h.taskSid)
                 else setPhone(h.phone)
-                void runSearch(
-                  h.mode,
-                  h.mode === "sid" ? h.taskSid : h.phone,
-                  historyWorkspaceSid
-                )
+                void runSearch(h.mode, h.mode === "sid" ? h.taskSid : h.phone)
               }}
               ariaLabel={strings.common.recentHistory.reuse}
-            >
-              <span className="tabular-nums">{fmtTs(h.ts)}</span>
-              {" — "}
-              {h.mode === "sid" ? (
-                <>
-                  <span className="font-mono font-semibold break-all text-foreground select-text">
-                    {h.taskSid}
-                  </span>
-                  {" — "}
-                  <span>{h.assignmentStatus}</span>
-                  {h.taskQueueFriendlyName && (
-                    <span> — {h.taskQueueFriendlyName}</span>
-                  )}
-                </>
-              ) : (
-                <>
-                  <span className="font-mono font-semibold text-foreground">
-                    {h.phone}
-                  </span>
-                  {" — "}
-                  <span>
-                    {strings.taskrouter.searchTasks.history.itemPhone(h.count)}
-                  </span>
-                </>
-              )}
-            </RecentHistoryItem>
+            />
           ))}
         </RecentHistory>
       )}

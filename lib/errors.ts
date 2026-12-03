@@ -51,12 +51,29 @@ function getExternalErrorMetadata(err: unknown): TwilioApiError {
   }
 }
 
+// Errors without an HTTP status never reached the Twilio API (network, runtime or SDK faults).
+// Their class and string code (never the message) are what tell them apart in logs.
+function describeNonApiError(err: unknown, metadata: TwilioApiError) {
+  if (metadata.status !== undefined || metadata.code !== undefined) return {}
+  if (!(err instanceof Error)) return { thrown: typeof err }
+  const code = (err as { code?: unknown }).code
+  return {
+    name: err.name,
+    systemCode: typeof code === "string" ? code : undefined,
+  }
+}
+
 export function fromTwilioError(err: unknown, context: string): AppError {
   const e = getExternalErrorMetadata(err)
-  console.error(`[${context}]`, {
+  // A single string survives dev-log serializers that drop undefined fields of objects.
+  const fields = Object.entries({
     httpStatus: e.status,
     code: e.code,
+    ...describeNonApiError(err, e),
   })
+    .filter(([, value]) => value !== undefined)
+    .map(([key, value]) => `${key}=${value}`)
+  console.error(`[${context}] ${fields.join(" ") || "no-details"}`)
 
   const status = e.code === 20003 ? 401 : e.status
   switch (status) {

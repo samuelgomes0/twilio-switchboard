@@ -87,36 +87,41 @@ test("contacts discard corrupted records and preserve valid records", (t) => {
   assert.deepEqual(readContacts(), [contact])
 })
 
-test("environment storage validates credential records and reports write results", (t) => {
+test("environment mutations preserve existing credentials after read or validation failures", async (t) => {
   const key = "twilio-environments"
-  const { storage, values } = installBrowserStorage(t, {
-    [key]: JSON.stringify([
-      {
-        id: "env",
-        name: "Produção",
-        accountSid: "invalid",
-        authToken: "token",
-      },
-    ]),
-  })
-  const { getEnvironments, saveEnvironments } = createLoader()(
+  const { events, storage, values } = installBrowserStorage(t)
+  const { getEnvironments, mutateEnvironments } = createLoader()(
     "features/environments/storage.ts"
   )
-  assert.deepEqual(getEnvironments(), [])
-
   const environment = {
     id: "env",
     name: "Produção",
     accountSid: `AC${"1".repeat(32)}`,
     authToken: "token",
   }
-  values.set(key, JSON.stringify([environment]))
+  const add = (current) => [...current, environment]
+  const valid = JSON.stringify([environment])
+  for (const raw of ["{", JSON.stringify([environment, null])]) {
+    values.set(key, raw)
+    assert.equal(await mutateEnvironments(add), false)
+    assert.equal(values.get(key), raw)
+  }
+  values.set(key, valid)
+  const getItem = storage.getItem
+  storage.getItem = () => { throw new Error("denied") }
+  assert.equal(await mutateEnvironments(add), false)
+  assert.equal(values.get(key), valid)
+  assert.deepEqual(events, Array(3).fill("switchboard:storage-error"))
+
+  storage.getItem = getItem
+  values.delete(key)
+  assert.equal(await mutateEnvironments(add), true)
   assert.deepEqual(getEnvironments(), [environment])
-  assert.equal(saveEnvironments([environment]), true)
   storage.setItem = () => {
     throw new Error("quota")
   }
-  assert.equal(saveEnvironments([environment]), false)
+  assert.equal(await mutateEnvironments(add), false)
+  assert.equal(values.get(key), valid)
 })
 
 test("variable catalog covers every key with an explicit storage scope", () => {

@@ -4,12 +4,14 @@ import type { ComponentProps, ReactNode } from "react"
 
 type OperationFormProps = ComponentProps<"form"> & {
   actions: ReactNode
+  notice?: ReactNode
   bodyClassName?: string
 }
 
 export function OperationForm({
   children,
   actions,
+  notice,
   className,
   bodyClassName,
   ...props
@@ -21,7 +23,10 @@ export function OperationForm({
       {...props}
     >
       <div className={cn("operation-form-body", bodyClassName)}>{children}</div>
-      <FormActions>{actions}</FormActions>
+      <FormActions>
+        {notice}
+        {actions}
+      </FormActions>
     </form>
   )
 }

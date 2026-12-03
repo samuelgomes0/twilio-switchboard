@@ -3,17 +3,15 @@
 import {
   AtSign,
   BookUser,
-  ChevronDown,
   FileSearch2,
   Hash,
   LayoutDashboard,
+  ListChecks,
   Network,
-  MessageSquare,
   MessageSquareOff,
   Search,
   Settings2,
   SlidersHorizontal,
-  Workflow,
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -52,6 +50,11 @@ const taskrouterNavItems: NavItem[] = [
     icon: Search,
   },
   {
+    label: strings.taskrouter.closeTasksByQueue.title,
+    href: "/taskrouter/close-tasks-by-queue",
+    icon: ListChecks,
+  },
+  {
     label: strings.taskrouter.workerManagement.title,
     href: "/taskrouter/manage-workers",
     icon: Settings2,
@@ -86,98 +89,41 @@ const configNavItems: NavItem[] = [
 
 function NavSection({
   label,
-  area,
   items,
-  icon: Icon,
   pathname,
   onNavigate,
   collapsed,
 }: {
   label: string
-  area: string
   items: NavItem[]
-  icon: React.ElementType
   pathname: string
   onNavigate?: () => void
   collapsed?: boolean
 }) {
-  const [choice, setChoice] = React.useState({ path: "", expanded: false })
-  const expanded =
-    choice.path === pathname
-      ? choice.expanded
-      : pathname.startsWith(`/${area}/`) ||
-        (pathname === "/" &&
-          (area === "conversations" || area === "taskrouter"))
   const id = React.useId()
-  if (items.length === 1) {
-    const item = items[0]
-    return (
-      <section className="nav-group">
+  return (
+    <section className="nav-group" aria-labelledby={id}>
+      <h2 id={id} className="nav-section-label">
+        {label}
+      </h2>
+      {items.map(({ label: itemLabel, href, icon: ItemIcon }) => (
         <Link
-          href={item.href}
+          key={href}
+          href={href}
           onClick={onNavigate}
           className="nav-link"
-          aria-label={`${label}: ${item.label}`}
-          title={collapsed ? `${label}: ${item.label}` : undefined}
-          aria-current={pathname === item.href ? "page" : undefined}
+          title={collapsed ? itemLabel : undefined}
+          aria-label={collapsed ? itemLabel : undefined}
+          aria-current={
+            pathname === href || pathname.startsWith(`${href}/`)
+              ? "page"
+              : undefined
+          }
         >
-          <Icon aria-hidden="true" className="size-3.5 shrink-0" />
-          <span className="nav-label">{label}</span>
+          <ItemIcon aria-hidden="true" className="size-4 shrink-0" />
+          <span className="nav-label">{itemLabel}</span>
         </Link>
-      </section>
-    )
-  }
-  return (
-    <section className="nav-group">
-      <div
-        className="nav-group-row"
-        data-active={pathname.startsWith(`/${area}/`)}
-      >
-        {collapsed ? (
-          <Link
-            href={`/?area=${area}`}
-            onClick={onNavigate}
-            className="nav-group-link"
-            aria-label={label}
-            title={label}
-          >
-            <Icon aria-hidden="true" className="size-3.5 shrink-0" />
-            <span className="nav-label">{label}</span>
-          </Link>
-        ) : (
-          <button
-            type="button"
-            className="nav-group-link w-full text-left"
-            aria-label={strings.interface.expandNavigation(label)}
-            aria-expanded={expanded}
-            aria-controls={id}
-            onClick={() => setChoice({ path: pathname, expanded: !expanded })}
-          >
-            <Icon aria-hidden="true" className="size-3.5 shrink-0" />
-            <span className="nav-label">{label}</span>
-            <ChevronDown
-              aria-hidden="true"
-              className={
-                expanded ? "ml-auto size-3 rotate-180" : "ml-auto size-3"
-              }
-            />
-          </button>
-        )}
-      </div>
-      <div id={id} hidden={!expanded} className="nav-children">
-        {items.map(({ label, href, icon: ItemIcon }) => (
-          <Link
-            key={href}
-            href={href}
-            onClick={onNavigate}
-            className="nav-link"
-            aria-current={pathname === href ? "page" : undefined}
-          >
-            <ItemIcon aria-hidden="true" className="size-4 shrink-0" />
-            <span>{label}</span>
-          </Link>
-        ))}
-      </div>
+      ))}
     </section>
   )
 }
@@ -247,55 +193,43 @@ export function SidebarNav({
           href="/"
           onClick={onNavigate}
           className="nav-link"
-          aria-label={strings.interface.home}
+          aria-label={collapsed ? strings.interface.home : undefined}
           title={collapsed ? strings.interface.home : undefined}
           aria-current={pathname === "/" ? "page" : undefined}
         >
-          <LayoutDashboard aria-hidden="true" className="size-3.5" />
+          <LayoutDashboard aria-hidden="true" className="size-4 shrink-0" />
           <span className="nav-label">{strings.interface.home}</span>
         </Link>
         <NavSection
           label={strings.sidebar.sections.conversations}
-          area="conversations"
           items={conversationsNavItems}
-          icon={MessageSquare}
           collapsed={collapsed}
           pathname={pathname}
           onNavigate={onNavigate}
         />
         <NavSection
           label={strings.sidebar.sections.taskrouter}
-          area="taskrouter"
           items={taskrouterNavItems}
-          icon={Workflow}
           collapsed={collapsed}
           pathname={pathname}
           onNavigate={onNavigate}
         />
         <NavSection
           label={strings.sidebar.sections.numbers}
-          area="numbers"
           items={numbersNavItems}
-          icon={Hash}
           collapsed={collapsed}
           pathname={pathname}
           onNavigate={onNavigate}
         />
       </nav>
       <div className="nav-footer">
-        <Link
-          href="/settings"
-          className="nav-link"
-          aria-current={pathname.startsWith("/settings") ? "page" : undefined}
-          aria-label={strings.sidebar.configureEnvironments}
-          title={collapsed ? strings.sidebar.configureEnvironments : undefined}
-          onClick={onNavigate}
-        >
-          <Settings2 aria-hidden="true" className="size-3.5" />
-          <span className="nav-label">
-            {strings.sidebar.configureEnvironments}
-          </span>
-        </Link>
+        <NavSection
+          label={strings.sidebar.sections.settings}
+          items={configNavItems}
+          collapsed={collapsed}
+          pathname={pathname}
+          onNavigate={onNavigate}
+        />
       </div>
     </div>
   )

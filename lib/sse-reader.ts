@@ -41,43 +41,42 @@ function parsePayload(data: string): SsePayload {
   return payload as SsePayload
 }
 
-function dataFromFrame(frame: string): string | null {
-  const dataLines = frame
-    .split(/\r?\n/)
-    .filter((line) => line.startsWith("data:"))
-    .map((line) => line.slice(5).trimStart())
-  return dataLines.length > 0 ? dataLines.join("\n") : null
-}
-
 export async function consumeSseStream(
   reader: ReadableStreamDefaultReader<Uint8Array>,
   onEvent: (payload: SsePayload) => void
 ): Promise<SsePayload> {
-  const decoder = new TextDecoder()
+  const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true })
   let buffer = ""
   let finalPayload: SsePayload | null = null
+  function decode(bytes?: Uint8Array) {
+    try {
+      return decoder.decode(bytes, { stream: bytes !== undefined })
+    } catch {
+      throw new SseProtocolError()
+    }
+  }
 
   try {
     while (true) {
       const { done, value } = await reader.read()
       if (done) break
 
-      buffer += decoder.decode(value, { stream: true })
+      buffer += decode(value)
       const events = buffer.split(/\r?\n\r?\n/)
       buffer = events.pop() ?? ""
 
       for (const event of events) {
-        const data = dataFromFrame(event)
-        if (data === null) continue
-        if (finalPayload) throw new SseProtocolError()
-        const payload = parsePayload(data)
+        if (finalPayload || !event.startsWith("data: ") || /[\r\n]/.test(event)) {
+          throw new SseProtocolError()
+        }
+        const payload = parsePayload(event.slice("data: ".length))
         if (payload.done === true) finalPayload = payload
         else onEvent(payload)
       }
     }
-    buffer += decoder.decode()
-    if (buffer.trim() || !finalPayload) throw new SseProtocolError()
-    // Commit completion only after EOF proves there are no duplicate final events.
+    buffer += decode()
+    if (buffer || !finalPayload) throw new SseProtocolError()
+    // Wait for EOF so trailing data cannot be reported as success.
     onEvent(finalPayload)
     return finalPayload
   } finally {

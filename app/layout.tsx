@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { Outfit, Manrope, Geist_Mono } from "next/font/google"
+import { Geist, Geist_Mono } from "next/font/google"
 
 import { AppShell } from "@/components/app-shell"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -8,13 +8,11 @@ import { strings } from "@/lib/strings"
 import { cn } from "@/lib/utils"
 import "./globals.css"
 
-const outfit = Outfit({ subsets: ["latin"], variable: "--font-sans" })
-
-const heading = Manrope({ subsets: ["latin"], variable: "--font-title" })
+const fontSans = Geist({ subsets: ["latin"], variable: "--font-geist-sans" })
 
 const fontMono = Geist_Mono({
   subsets: ["latin"],
-  variable: "--font-mono",
+  variable: "--font-geist-mono",
 })
 
 export const metadata: Metadata = {
@@ -40,12 +38,7 @@ export default function RootLayout({
     <html
       lang="pt-BR"
       suppressHydrationWarning
-      className={cn(
-        "antialiased",
-        fontMono.variable,
-        outfit.variable,
-        heading.variable
-      )}
+      className={cn("antialiased", fontSans.variable, fontMono.variable)}
     >
       <body>
         <ThemeProvider>

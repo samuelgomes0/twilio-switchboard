@@ -72,11 +72,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Dialog.Trigger asChild>
               <Button
                 variant="ghost"
-                size="icon"
+                size="icon-sm"
                 className="mobile-navigation-trigger"
                 aria-label={strings.sidebar.toggleLabel}
               >
-                <Menu aria-hidden="true" className="size-5" />
+                <Menu aria-hidden="true" className="size-4" />
               </Button>
             </Dialog.Trigger>
             <Dialog.Portal>
@@ -90,12 +90,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </Dialog.Title>
                 <Dialog.Close asChild>
                   <Button
-                    size="icon"
+                    size="icon-sm"
                     variant="ghost"
                     className="absolute top-4 right-3 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
                     aria-label={strings.interface.closeNavigation}
                   >
-                    <X aria-hidden="true" className="size-5" />
+                    <X aria-hidden="true" className="size-4" />
                   </Button>
                 </Dialog.Close>
                 <SidebarNav onNavigate={() => setMobileOpen(false)} />
@@ -104,7 +104,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Dialog.Root>
           <Button
             variant="ghost"
-            size="icon"
+            size="icon-sm"
             className="desktop-sidebar-trigger"
             aria-label={
               collapsed
@@ -120,12 +120,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <nav
             className="shell-breadcrumb"
             aria-label={strings.interface.breadcrumb}
+            data-root-only={trail.length === 0 || undefined}
           >
-            <Link href="/">{strings.interface.home}</Link>
+            <Link href="/" data-breadcrumb-root={trail.length > 0 || undefined}>
+              {strings.interface.home}
+            </Link>
             {trail.map((item, index) => (
               <React.Fragment key={item.href}>
                 <ChevronRight
                   aria-hidden="true"
+                  data-breadcrumb-root={index === 0 || undefined}
                   className="size-3 shrink-0 text-muted-foreground"
                 />
                 {index === trail.length - 1 ? (
@@ -143,10 +147,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <DropdownMenuTrigger asChild>
                 <Button
                   variant="ghost"
-                  size="icon"
+                  size="icon-sm"
                   aria-label={strings.interface.theme}
                 >
-                  <SunMoon aria-hidden="true" className="size-5" />
+                  <SunMoon aria-hidden="true" className="size-4" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">

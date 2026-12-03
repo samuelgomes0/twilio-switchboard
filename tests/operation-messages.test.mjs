@@ -237,6 +237,7 @@ test("closing conversations retains the update and final SSE totals", async () =
           ],
         },
         conversations: (sid) => ({
+          fetch: async () => ({ state: "active" }),
           update: async (body) => {
             writes.push({ sid, body })
             return {}

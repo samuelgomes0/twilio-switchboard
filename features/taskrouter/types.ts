@@ -56,3 +56,50 @@ export interface WorkspaceListResult {
   workspaces: WorkspaceSummary[]
   nextPageToken: string | null
 }
+
+export interface TaskQueueListResult {
+  queues: { sid: string; friendlyName: string }[]
+  nextPageToken: string | null
+}
+
+export type CloseTasksByQueueScope = "waiting" | "assigned" | "both"
+export type CloseTaskAssignmentStatus = "pending" | "reserved" | "assigned"
+
+export interface CloseTasksByQueueTarget {
+  id: string
+  relatedId: string | null
+  assignmentStatus: CloseTaskAssignmentStatus
+}
+
+export interface CloseTasksByQueueReview {
+  generatedAt: number
+  targets: CloseTasksByQueueTarget[]
+  partial: boolean
+}
+
+export interface CloseTasksByQueueInput {
+  workspaceSid: string
+  queueSid: string
+  scope: CloseTasksByQueueScope
+  message?: string
+}
+
+export interface CloseTasksByQueueResult {
+  id: string
+  status: "success" | "skipped" | "error"
+  messageStatus: "not_requested" | "not_sent" | "sent" | "failed"
+  reason?:
+    | "changed"
+    | "missing_conversation"
+    | "message_failed"
+    | "conversation_close_failed"
+    | "read_failed"
+    | "close_failed"
+}
+
+export interface CloseTasksByQueueTotals {
+  totalClosed: number
+  totalSkipped: number
+  totalErrors: number
+  totalMessagesSent: number
+}

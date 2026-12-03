@@ -9,7 +9,7 @@ const { strings } = createLoader()("lib/strings.ts")
 const base = process.env.SWITCHBOARD_TEST_URL ?? "http://127.0.0.1:3000"
 const sid = prefix => prefix + "1".repeat(32)
 const WS = sid("WS"), CH = sid("CH"), WK = sid("WK"), WT = sid("WT")
-const environment = { id: "redesign-test", name: "Homologação simulada", accountSid: sid("AC"), authToken: "1".repeat(32) }
+const environment = { id: "redesign-test", name: "Homologação simulada", accountSid: sid("AC"), authToken: "1".repeat(32), workspace: { sid: WS, friendlyName: "Suporte" } }
 const date = "2026-10-01T12:00:00.000Z"
 const conversation = { sid: CH, friendlyName: "Atendimento de homologação", state: "active", dateCreated: date, dateUpdated: date, attributes: "{\"origem\":\"teste\"}", messagingServiceSid: null }
 const worker = { sid: WK, workspaceSid: WS, friendlyName: "Operador de homologação", activityName: "Available", available: true, attributes: '{"routing":{"skills":["suporte"],"levels":{"suporte":2}}}', dateCreated: date, dateUpdated: date, dateStatusChanged: date }
@@ -131,7 +131,6 @@ try {
   console.log("Conversations: deep link, lazy tab, filtros, CSV e paginação aprovados")
 
   await go("/taskrouter/manage-workers")
-  await page.locator("#worker-management-workspace").fill(WS)
   await page.locator('main form input:visible').fill(WK)
   await page.locator('main button[type=submit]:visible').click()
   await page.getByText(worker.friendlyName, { exact: true }).waitFor()
