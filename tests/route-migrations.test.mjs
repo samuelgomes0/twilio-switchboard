@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs"
 import path from "node:path"
 import test from "node:test"
 import config from "../next.config.mjs"
-import { PAGE_ROUTES } from "../lib/route-migrations.mjs"
+import { PAGE_ROUTES, REMOVED_API_ROUTES } from "../lib/route-migrations.mjs"
 
 test("all old page URLs redirect directly to a canonical page with their tabs preserved", async () => {
   const redirects = await config.redirects()
@@ -24,21 +24,8 @@ test("legacy page and API route files no longer exist", () => {
     if (["/conversations", "/taskrouter", "/numbers"].includes(legacy)) continue
     assert.ok(!existsSync(`app/(pages)${legacy}/page.tsx`), `${legacy} page still exists`)
   }
-  for (const legacy of [
-    "environments/verify",
-    "conversations/close",
-    "conversations/close-single",
-    "conversations/fetch",
-    "conversations/history",
-    "conversations/fetch-by-participant",
-    "numbers/list",
-    "taskrouter/update-worker-feature",
-    "taskrouter/assign-workers",
-    "taskrouter/fetch-task",
-    "taskrouter/search-tasks",
-    "taskrouter/fetch-worker",
-  ]) {
-    assert.ok(!existsSync(`app/api/${legacy}/route.ts`), `/api/${legacy} still exists`)
+  for (const legacy of REMOVED_API_ROUTES) {
+    assert.ok(!existsSync(`app${legacy}/route.ts`), `${legacy} still exists`)
   }
 })
 
