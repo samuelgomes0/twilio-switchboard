@@ -3,7 +3,13 @@ import test from "node:test"
 import { componentHarness } from "./component-harness.mjs"
 import { clientHarness } from "./sse-client-harness.mjs"
 
-const env = { id: "test", name: "Teste", accountSid: "", authToken: "" }
+const env = {
+  id: "test",
+  name: "Teste",
+  accountSid: "",
+  authToken: "",
+  workspace: { sid: `WS${"1".repeat(32)}`, friendlyName: "Suporte" },
+}
 const environmentOverride = {
   "@/features/environments/context": {
     useEnvironment: () => ({ activeEnvironment: env }),
@@ -42,9 +48,8 @@ test("Workers serialize operations, freeze selection, expose cancel and release 
   let current = harness.render().props.value
   assert.equal(current.runningTab, "skills")
   assert.equal(
-    harness.find((node) => node.props?.id === "worker-management-workspace")
-      .props.disabled,
-    true
+    harness.find((node) => node.props?.id === "worker-management-workspace"),
+    null
   )
   assert.equal(
     harness.find((node) => node.props?.id === "shared-worker-0").props.disabled,

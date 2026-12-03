@@ -6,6 +6,7 @@ import * as React from "react"
 import { Loader2 } from "lucide-react"
 import { ActionButton } from "@/components/action-button"
 import { WarningBadge } from "@/components/warning-badge"
+import { WriteNotice } from "@/components/write-notice"
 import {
   AlertDialogRoot,
   AlertDialogContent,
@@ -40,6 +41,7 @@ export function CloseConversationButton({
   if (state !== "active" && !error && !message) return null
   return (
     <div className="space-y-2">
+      {state === "active" && <WriteNotice />}
       {state === "active" && (
         <ActionButton
           action="destructive"

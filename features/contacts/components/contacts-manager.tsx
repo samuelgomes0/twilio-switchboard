@@ -153,7 +153,7 @@ export function ContactsManager() {
 
       {/* Add form */}
       {showAddForm && (
-        <div className="mb-6 rounded-2xl bg-card p-6 ring-1 ring-foreground/10">
+        <div className="mb-4 rounded-lg border bg-background p-4">
           <h2 className="mb-4 text-sm font-semibold">
             {strings.contacts.manager.addTitle}
           </h2>
@@ -184,7 +184,7 @@ export function ContactsManager() {
             editingId === contact.id ? (
               <div
                 key={contact.id}
-                className="rounded-2xl bg-card p-6 ring-1 ring-foreground/10"
+                className="rounded-lg border bg-background p-4"
               >
                 <h2 className="mb-4 text-sm font-semibold">
                   {strings.contacts.manager.editTitle}

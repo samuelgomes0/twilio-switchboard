@@ -1,8 +1,7 @@
 "use client"
 
 import { useWorkspaceSid } from "./workspace-context"
-import { WorkspaceInput } from "./workspace-input"
-import { OperationForm } from "@/components/operation-form"
+import { LookupForm } from "@/components/lookup-form"
 import { useBrowserState } from "@/components/use-browser-state"
 
 import { PageHeader } from "@/components/page-header"
@@ -12,15 +11,15 @@ import { JsonBlock } from "@/components/json-block"
 import { NoEnvironmentSelected } from "@/components/no-environment-selected"
 
 import { Tabs } from "radix-ui"
-import { Loader2, Search } from "lucide-react"
+import { Loader2 } from "lucide-react"
 import * as React from "react"
 
+import { ResultReopenBar, ResultSheet } from "@/components/result-sheet"
 import { RecentHistory, RecentHistoryItem } from "@/components/recent-history"
 import { StoredInput } from "@/components/stored-input"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import { useEnvironment } from "@/features/environments/context"
 import type { WorkerData } from "@/features/taskrouter/types"
@@ -45,7 +44,6 @@ interface HistoryEntry {
 }
 
 const HISTORY_KEY = "switchboard:fetch-worker-history"
-const WS_SIDS_KEY = STORED_KEYS.workspaceSids
 const WORKER_IDS_KEY = STORED_KEYS.workerIdentifiers
 const WS_SID_RE = /^WS[a-fA-F0-9]{32}$/i
 
@@ -99,9 +97,7 @@ export function FetchWorkerForm({ children }: { children?: React.ReactNode }) {
   const historyKey = activeEnvironment
     ? environmentHistoryKey(HISTORY_KEY, activeEnvironment.id)
     : ""
-  const [localWorkspaceSid, setLocalWorkspaceSid] = useWorkspaceSid()
-  const workspaceSid = management?.workspaceSid ?? localWorkspaceSid
-  const setWorkspaceSid = management?.setWorkspaceSid ?? setLocalWorkspaceSid
+  const workspaceSid = useWorkspaceSid()
   const [localIdentifier, setLocalIdentifier] = React.useState("")
   const identifier = management?.identifier ?? localIdentifier
   const setIdentifier = (value: string) => {
@@ -109,8 +105,9 @@ export function FetchWorkerForm({ children }: { children?: React.ReactNode }) {
     else setLocalIdentifier(value)
   }
   const [loading, setLoading] = React.useState(false)
+  const [sheetOpen, setSheetOpen] = React.useState(false)
+  const [searchedIdentifier, setSearchedIdentifier] = React.useState("")
   const [error, setError] = React.useState<string | null>(null)
-  const [wsSidError, setWsSidError] = React.useState<string | null>(null)
   const [result, setData] = React.useState<{
     worker: WorkerData
     workspaceSid: string
@@ -141,7 +138,6 @@ export function FetchWorkerForm({ children }: { children?: React.ReactNode }) {
     !management?.runningTab
 
   async function runSearch(
-    requestedWorkspaceSid = workspaceSid.trim(),
     requestedIdentifier = identifier.trim(),
     remember = true
   ) {
@@ -150,10 +146,14 @@ export function FetchWorkerForm({ children }: { children?: React.ReactNode }) {
       management?.runningTab ||
       abortRef.current ||
       !activeEnvironment ||
-      !WS_SID_RE.test(requestedWorkspaceSid) ||
+      !WS_SID_RE.test(workspaceSid) ||
       !requestedIdentifier
     )
       return
+    if (remember) {
+      setSearchedIdentifier(requestedIdentifier)
+      setSheetOpen(true)
+    }
     setLoading(true)
     setError(null)
     setData(null)
@@ -167,7 +167,7 @@ export function FetchWorkerForm({ children }: { children?: React.ReactNode }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          workspaceSid: requestedWorkspaceSid,
+          workspaceSid,
           identifier: requestedIdentifier,
           accountSid: activeEnvironment.accountSid,
           authToken: activeEnvironment.authToken,
@@ -177,8 +177,7 @@ export function FetchWorkerForm({ children }: { children?: React.ReactNode }) {
       const json = (await res.json()) as { worker: WorkerData; error?: string }
       if (
         controller.signal.aborted ||
-        currentSelection.current.workspaceSid.trim() !==
-          requestedWorkspaceSid ||
+        currentSelection.current.workspaceSid.trim() !== workspaceSid ||
         currentSelection.current.identifier.trim() !== requestedIdentifier
       )
         return
@@ -188,18 +187,18 @@ export function FetchWorkerForm({ children }: { children?: React.ReactNode }) {
       }
       setData({
         ...json,
-        workspaceSid: requestedWorkspaceSid,
+        workspaceSid,
         identifier: requestedIdentifier,
       })
       management?.setSelectedWorker(
         json.worker,
-        requestedWorkspaceSid,
+        workspaceSid,
         requestedIdentifier
       )
       if (!remember) return
       const entry: HistoryEntry = {
         ts: Date.now(),
-        workspaceSid: requestedWorkspaceSid,
+        workspaceSid,
         identifier: requestedIdentifier,
         workerSid: json.worker.sid,
         friendlyName: json.worker.friendlyName,
@@ -221,7 +220,7 @@ export function FetchWorkerForm({ children }: { children?: React.ReactNode }) {
   const refreshRef = React.useRef<() => void>(() => {})
   React.useEffect(() => {
     refreshRef.current = () => {
-      void runSearch(workspaceSid.trim(), identifier.trim(), false)
+      void runSearch(identifier.trim(), false)
     }
   })
   const revision = management?.refreshRevision ?? 0
@@ -235,11 +234,6 @@ export function FetchWorkerForm({ children }: { children?: React.ReactNode }) {
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!canSubmit) return
-    if (!WS_SID_RE.test(workspaceSid.trim())) {
-      setWsSidError(strings.common.workspaceSidInvalid)
-      return
-    }
-    setWsSidError(null)
     void runSearch()
   }
 
@@ -248,155 +242,171 @@ export function FetchWorkerForm({ children }: { children?: React.ReactNode }) {
     setHistory([])
   }
 
+  const reusableHistory = history.filter(
+    (entry) => entry.workspaceSid === workspaceSid
+  )
   const routing = data ? parseRouting(data.worker.attributes) : null
 
   const resultsContent = (
     <>
-      {" "}
-      {/* Result */}
-      {data && (
-        <div className="mt-6 space-y-4">
-          <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="font-mono text-sm break-all text-muted-foreground">
-                    {data.worker.sid}
-                  </p>
-                  <CardTitle className="mt-1 text-base">
-                    {data.worker.friendlyName}
-                  </CardTitle>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Badge variant={activityVariant(data.worker.activityName)}>
-                    {data.worker.activityName}
-                  </Badge>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {management && (
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    size="sm"
-                    type="button"
-                    variant="outline"
-                    disabled={!!management.runningTab}
-                    onClick={() =>
-                      management.openWorkerAction("skills", data.worker.sid)
-                    }
-                  >
-                    {strings.taskrouter.workerManagement.actions.addSkill}
-                  </Button>
-                  <Button
-                    size="sm"
-                    type="button"
-                    variant="outline"
-                    disabled={!!management.runningTab}
-                    onClick={() =>
-                      management.openWorkerAction("features", data.worker.sid)
-                    }
-                  >
-                    {
-                      strings.taskrouter.workerManagement.actions
-                        .configureFeature
-                    }
-                  </Button>
-                </div>
-              )}
-              {/* Skills */}
-              {routing?.skills && routing.skills.length > 0 && (
-                <>
+      <ResultReopenBar
+        visible={!sheetOpen && (loading || !!data || !!error)}
+        onReopen={() => setSheetOpen(true)}
+      />
+      <ResultSheet
+        open={sheetOpen}
+        onOpenChange={setSheetOpen}
+        description={searchedIdentifier}
+      >
+        {error && (
+          <div
+            role="alert"
+            className="rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+          >
+            {error}
+          </div>
+        )}
+        {loading && !data && (
+          <p role="status" className="text-sm text-muted-foreground">
+            {strings.common.processing}
+          </p>
+        )}
+        {data && (
+          <div className="space-y-4">
+            <Card>
+              <CardHeader className="pb-3">
+                <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="mb-2 text-xs text-muted-foreground">
-                      {strings.taskrouter.fetchWorker.result.skills}
+                    <p className="font-mono text-sm break-all text-muted-foreground">
+                      {data.worker.sid}
                     </p>
-                    <ul className="space-y-1">
-                      {routing.skills.map((skill) => (
-                        <li
-                          key={skill}
-                          className="flex items-center justify-between rounded-md bg-muted/40 px-3 py-1.5 text-xs"
-                        >
-                          <span className="font-medium">{skill}</span>
-                          {routing.levels?.[skill] !== undefined && (
-                            <span className="text-muted-foreground">
-                              {strings.taskrouter.fetchWorker.result.level(
-                                routing.levels[skill]
-                              )}
-                            </span>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
+                    <CardTitle className="mt-1 text-base">
+                      {data.worker.friendlyName}
+                    </CardTitle>
                   </div>
-                  <Separator />
-                </>
-              )}
+                  <div className="flex items-center gap-2">
+                    <Badge variant={activityVariant(data.worker.activityName)}>
+                      {data.worker.activityName}
+                    </Badge>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {management && (
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      type="button"
+                      variant="outline"
+                      disabled={!!management.runningTab}
+                      onClick={() =>
+                        management.openWorkerAction("skills", data.worker.sid)
+                      }
+                    >
+                      {strings.taskrouter.workerManagement.actions.addSkill}
+                    </Button>
+                    <Button
+                      size="sm"
+                      type="button"
+                      variant="outline"
+                      disabled={!!management.runningTab}
+                      onClick={() =>
+                        management.openWorkerAction("features", data.worker.sid)
+                      }
+                    >
+                      {
+                        strings.taskrouter.workerManagement.actions
+                          .configureFeature
+                      }
+                    </Button>
+                  </div>
+                )}
+                {/* Skills */}
+                {routing?.skills && routing.skills.length > 0 && (
+                  <>
+                    <div>
+                      <p className="mb-2 text-xs text-muted-foreground">
+                        {strings.taskrouter.fetchWorker.result.skills}
+                      </p>
+                      <ul className="space-y-1">
+                        {routing.skills.map((skill) => (
+                          <li
+                            key={skill}
+                            className="flex items-center justify-between rounded-md bg-muted/40 px-3 py-1.5 text-xs"
+                          >
+                            <span className="font-medium">{skill}</span>
+                            {routing.levels?.[skill] !== undefined && (
+                              <span className="text-muted-foreground">
+                                {strings.taskrouter.fetchWorker.result.level(
+                                  routing.levels[skill]
+                                )}
+                              </span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <Separator />
+                  </>
+                )}
 
-              {/* Dates */}
-              <div className="grid grid-cols-1 gap-x-4 gap-y-3 text-xs sm:grid-cols-2">
+                {/* Dates */}
+                <div className="grid grid-cols-1 gap-x-4 gap-y-3 text-xs sm:grid-cols-2">
+                  <div>
+                    <p className="mb-0.5 text-muted-foreground">
+                      {strings.taskrouter.fetchWorker.result.dateCreated}
+                    </p>
+                    <p className="font-medium">
+                      {formatDate(data.worker.dateCreated)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="mb-0.5 text-muted-foreground">
+                      {strings.taskrouter.fetchWorker.result.dateUpdated}
+                    </p>
+                    <p className="font-medium">
+                      {formatDate(data.worker.dateUpdated)}
+                    </p>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <p className="mb-0.5 text-muted-foreground">
+                      {strings.taskrouter.fetchWorker.result.dateStatusChanged}
+                    </p>
+                    <p className="font-medium">
+                      {formatDate(data.worker.dateStatusChanged)}
+                    </p>
+                  </div>
+                </div>
+
+                <Separator />
+
+                {/* Full attributes */}
                 <div>
-                  <p className="mb-0.5 text-muted-foreground">
-                    {strings.taskrouter.fetchWorker.result.dateCreated}
+                  <p className="mb-1.5 text-xs text-muted-foreground">
+                    {strings.taskrouter.fetchWorker.result.fullAttributes}
                   </p>
-                  <p className="font-medium">
-                    {formatDate(data.worker.dateCreated)}
-                  </p>
+                  <JsonBlock value={data.worker.attributes} />
                 </div>
-                <div>
-                  <p className="mb-0.5 text-muted-foreground">
-                    {strings.taskrouter.fetchWorker.result.dateUpdated}
-                  </p>
-                  <p className="font-medium">
-                    {formatDate(data.worker.dateUpdated)}
-                  </p>
-                </div>
-                <div className="sm:col-span-2">
-                  <p className="mb-0.5 text-muted-foreground">
-                    {strings.taskrouter.fetchWorker.result.dateStatusChanged}
-                  </p>
-                  <p className="font-medium">
-                    {formatDate(data.worker.dateStatusChanged)}
-                  </p>
-                </div>
-              </div>
-
-              <Separator />
-
-              {/* Full attributes */}
-              <div>
-                <p className="mb-1.5 text-xs text-muted-foreground">
-                  {strings.taskrouter.fetchWorker.result.fullAttributes}
-                </p>
-                <JsonBlock value={data.worker.attributes} />
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+              </CardContent>
+            </Card>
+          </div>
+        )}
+      </ResultSheet>
       {/* History */}
-      {history.length > 0 && !management?.runningTab && (
+      {reusableHistory.length > 0 && !management?.runningTab && (
         <RecentHistory onClear={clearHistory}>
-          {history.map((h, i) => (
+          {reusableHistory.map((h, i) => (
             <RecentHistoryItem
               key={i}
+              title={h.workerSid}
+              detail={`${h.friendlyName} · ${h.activityName}`}
+              date={fmtTs(h.ts)}
               onSelect={() => {
-                setWorkspaceSid(h.workspaceSid)
                 setIdentifier(h.identifier)
-                void runSearch(h.workspaceSid, h.identifier)
+                void runSearch(h.identifier)
               }}
               ariaLabel={strings.common.recentHistory.reuse}
-            >
-              <span className="tabular-nums">{fmtTs(h.ts)}</span>
-              {" — "}
-              <span>{h.friendlyName}</span>
-              {" — "}
-              <span className="font-mono font-semibold break-all text-foreground select-text">
-                {h.workerSid}
-              </span>
-              {" — "}
-              <span>{h.activityName}</span>
-            </RecentHistoryItem>
+            />
           ))}
         </RecentHistory>
       )}
@@ -417,96 +427,36 @@ export function FetchWorkerForm({ children }: { children?: React.ReactNode }) {
       {!activeEnvironment && <NoEnvironmentSelected />}
 
       {/* Form */}
-      <OperationForm
+      <LookupForm
         onSubmit={handleSubmit}
-        bodyClassName="space-y-6"
-        actions={
-          <>
-            <ActionButton
-              action="search"
-              aria-busy={loading}
-              type="submit"
-              disabled={!canSubmit}
-            >
-              {loading ? (
-                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-              ) : (
-                <Search className="size-3.5" />
-              )}
-              {strings.common.search}
-            </ActionButton>
-          </>
+        label={strings.taskrouter.fetchWorker.identifierLabel}
+        htmlFor="identifier"
+        submit={
+          <ActionButton
+            action="search"
+            aria-busy={loading}
+            type="submit"
+            disabled={!canSubmit}
+          >
+            {loading && (
+              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+            )}
+            {strings.common.search}
+          </ActionButton>
         }
       >
-        {!management && (
-          <div data-worker-workspace-field className="space-y-2">
-            <Label htmlFor="fetch-worker-workspace">
-              {strings.taskrouter.fetchWorker.workspaceSidLabel}
-            </Label>
-            <WorkspaceInput
-              id="fetch-worker-workspace"
-              className="search-control"
-              aria-describedby={
-                wsSidError ? "fetch-workspace-error" : undefined
-              }
-              aria-invalid={!!wsSidError}
-              storageKey={WS_SIDS_KEY}
-              environmentId={activeEnvironment?.id}
-              value={workspaceSid}
-              onChange={(v) => {
-                setWorkspaceSid(v)
-                if (wsSidError) setWsSidError(null)
-              }}
-              placeholder={strings.common.placeholders.workspaceSid}
-              disabled={loading}
-            />
-            {wsSidError && (
-              <p
-                id="fetch-workspace-error"
-                className="text-xs text-destructive"
-              >
-                {wsSidError}
-              </p>
-            )}
-          </div>
-        )}
-
-        <div className="space-y-2">
-          <Label htmlFor="identifier">
-            {strings.taskrouter.fetchWorker.identifierLabel}
-          </Label>
-
-          <StoredInput
-            id="identifier"
-            aria-describedby="worker-identifier-hint"
-            storageKey={WORKER_IDS_KEY}
-            environmentId={activeEnvironment?.id}
-            value={identifier}
-            onChange={setIdentifier}
-            placeholder={strings.common.placeholders.worker}
-            disabled={loading || !!management?.runningTab}
-            containerClassName="w-full min-w-0 flex-1"
-            className="search-control font-sans placeholder:font-sans"
-          />
-
-          <p
-            id="worker-identifier-hint"
-            className="text-xs text-muted-foreground"
-          >
-            {strings.taskrouter.fetchWorker.identifierHint}
-          </p>
-        </div>
-      </OperationForm>
-
-      {/* Error */}
-      {error && (
-        <div
-          role="alert"
-          className="mt-5 rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive"
-        >
-          {error}
-        </div>
-      )}
+        <StoredInput
+          id="identifier"
+          storageKey={WORKER_IDS_KEY}
+          environmentId={activeEnvironment?.id}
+          value={identifier}
+          onChange={setIdentifier}
+          placeholder={strings.common.placeholders.worker}
+          disabled={loading || !!management?.runningTab}
+          containerClassName="min-w-0 flex-1"
+          className="search-control font-sans placeholder:font-sans"
+        />
+      </LookupForm>
 
       {children}
       {management?.selectedWorker ? (

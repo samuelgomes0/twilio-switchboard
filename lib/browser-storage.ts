@@ -10,14 +10,33 @@ function reportStorageError(): void {
   }
 }
 
-export function readStorageValue(key: string): string | null {
+function readStorageValueOrError(key: string): string | null | undefined {
   if (typeof window === "undefined") return null
   try {
     return localStorage.getItem(key)
   } catch {
     reportStorageError()
-    return null
+    return undefined
   }
+}
+
+export function readStorageValue(key: string): string | null {
+  return readStorageValueOrError(key) ?? null
+}
+
+export function readStorageJsonResult<T>(
+  key: string,
+  isValid: (value: unknown) => value is T
+): { status: "found"; value: T } | { status: "missing" | "error" } {
+  const raw = readStorageValueOrError(key)
+  if (raw === undefined) return { status: "error" }
+  if (raw === null) return { status: "missing" }
+  try {
+    const value: unknown = JSON.parse(raw)
+    if (isValid(value)) return { status: "found", value }
+  } catch {}
+  reportStorageError()
+  return { status: "error" }
 }
 
 export function readStorageJson<T>(
@@ -25,14 +44,8 @@ export function readStorageJson<T>(
   isValid: (value: unknown) => value is T,
   fallback: T
 ): T {
-  const raw = readStorageValue(key)
-  if (raw === null) return fallback
-  try {
-    const value: unknown = JSON.parse(raw)
-    if (isValid(value)) return value
-  } catch {}
-  reportStorageError()
-  return fallback
+  const result = readStorageJsonResult(key, isValid)
+  return result.status === "found" ? result.value : fallback
 }
 
 export function writeStorageValue(key: string, value: string): boolean {

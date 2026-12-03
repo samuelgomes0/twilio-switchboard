@@ -27,8 +27,6 @@ interface WorkerManagementValue {
     tab: Exclude<WorkerManagementTab, "details">,
     cancel: () => void
   ) => (() => void) | null
-  workspaceSid: string
-  setWorkspaceSid: (value: string) => void
   workers: string[]
   setWorkers: React.Dispatch<React.SetStateAction<string[]>>
   openWorkerAction: (

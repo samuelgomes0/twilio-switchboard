@@ -1,0 +1,73 @@
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    @apply font-sans;
+    scroll-padding-top: 4rem;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply text-foreground;
+    background: var(--canvas);
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-feature-settings:
+      "cv11" 1,
+      "ss01" 1;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: var(--font-mono), monospace;
+  }
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  :disabled {
+    cursor: not-allowed;
+  }
+  ::selection {
+    background: var(--selection);
+    color: var(--foreground);
+  }
+  ::placeholder {
+    color: var(--foreground-tertiary);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

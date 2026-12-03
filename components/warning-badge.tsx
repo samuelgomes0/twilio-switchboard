@@ -17,7 +17,7 @@ export function WarningBadge() {
           <Badge
             variant="warning"
             tabIndex={0}
-            className="cursor-default gap-1"
+            className="cursor-default gap-1 text-[0.8125rem]"
           >
             <TriangleAlert className="size-3" />
             {strings.common.warningBadge.label}

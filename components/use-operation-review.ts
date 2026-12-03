@@ -8,11 +8,14 @@ import {
 } from "@/lib/operation-review"
 import { strings } from "@/lib/strings"
 
-export function useOperationReview(
+export function useOperationReview<R extends OperationReview = OperationReview>(
   endpoint: string,
-  prefix: "CH",
-  fields: Record<string, unknown>
+  prefix: "CH" | "WT",
+  fields: Record<string, unknown>,
+  validate?: (value: unknown) => value is R
 ) {
+  const isReview = (value: unknown): value is R =>
+    isOperationReview(value, prefix) && (!validate || validate(value))
   const { activeEnvironment } = useEnvironment()
   const signature = JSON.stringify([activeEnvironment?.id, fields])
   const signatureRef = React.useRef(signature)
@@ -21,7 +24,7 @@ export function useOperationReview(
   }, [signature])
   const [snapshot, setSnapshot] = React.useState<{
     signature: string
-    review: OperationReview
+    review: R
   } | null>(null)
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
@@ -61,7 +64,7 @@ export function useOperationReview(
       const data: unknown = await response.json()
       controller.signal.throwIfAborted()
       if (signatureRef.current !== signature) return
-      if (!response.ok || !isOperationReview(data, prefix)) throw new Error()
+      if (!response.ok || !isReview(data)) throw new Error()
       setSnapshot({ signature, review: data })
     } catch {
       if (!controller.signal.aborted) setError(strings.operationReview.failed)
@@ -73,9 +76,7 @@ export function useOperationReview(
     }
   }
   function currentReview() {
-    return review && isOperationReview(review, prefix) && review.targets.length
-      ? review
-      : null
+    return review && isReview(review) && review.targets.length ? review : null
   }
   return {
     review,

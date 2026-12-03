@@ -33,7 +33,7 @@ try {
     const state = await page.evaluate(() => ({
       theme: document.documentElement.className,
       overflow: document.documentElement.scrollWidth > innerWidth,
-      rows: document.querySelectorAll(".directory-table tbody tr").length,
+      rows: document.querySelectorAll(".directory-rows > li").length,
     }))
     if (state.overflow || !state.theme.includes("light") || state.rows !== 13)
       throw new Error(JSON.stringify({ width, ...state }))
@@ -45,18 +45,18 @@ try {
   })
   await page.locator(".directory-toolbar select").selectOption("taskrouter")
   await page.waitForFunction(
-    () => document.querySelectorAll(".directory-table tbody tr").length === 5
+    () => document.querySelectorAll(".directory-rows > li").length === 5
   )
   await page.locator(".directory-search input").fill("plugin")
   await page.waitForFunction(
-    () => document.querySelectorAll(".directory-table tbody tr").length === 1
+    () => document.querySelectorAll(".directory-rows > li").length === 1
   )
   await page.locator(".directory-search input").fill("zzzzzz")
   await page.locator(".directory-empty").waitFor()
   await page.locator(".directory-search input").fill("")
   await page.locator(".directory-toolbar select").selectOption("")
   await page.waitForFunction(
-    () => document.querySelectorAll(".directory-table tbody tr").length === 13
+    () => document.querySelectorAll(".directory-rows > li").length === 13
   )
   for (const theme of ["light", "dark"]) {
     await page.evaluate((theme) => {
@@ -114,9 +114,9 @@ try {
       .querySelector(".directory-heading")
       .getBoundingClientRect().left,
     tableLeft: document
-      .querySelector(".directory-table")
+      .querySelector(".directory-box")
       .getBoundingClientRect().left,
-    radius: getComputedStyle(document.querySelector(".directory-table th"))
+    radius: getComputedStyle(document.querySelector(".directory-box"))
       .borderTopLeftRadius,
   }))
   assert.equal(
@@ -129,7 +129,7 @@ try {
     layout.tableLeft,
     "Page heading and table align"
   )
-  assert.equal(layout.radius, "6px", "Rounded table header")
+  assert.equal(layout.radius, "10px", "Rounded catalog container")
   await page.keyboard.press("Control+k")
   await page.getByRole("dialog").waitFor()
   await page.keyboard.press("Escape")

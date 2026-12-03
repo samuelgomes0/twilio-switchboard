@@ -18,6 +18,7 @@ const tools = [
   ["conversations/fetch-by-participant", "FetchByParticipantForm"],
   ["numbers/list-numbers", "ListNumbersForm"],
   ["taskrouter/assign-workers", "AssignWorkersForm"],
+  ["taskrouter/close-tasks-by-queue", "CloseTasksByQueueForm"],
   ["taskrouter/fetch-worker", "FetchWorkerForm"],
   ["taskrouter/search-tasks", "SearchTasksForm"],
   ["taskrouter/update-worker-feature", "UpdateWorkerFeatureForm"],
@@ -53,6 +54,11 @@ function render(
       useSearchParams: () => new URLSearchParams(),
     },
     "next/dynamic": { __esModule: true, default: () => () => null },
+    // Radix portals do not render on the server, so the sheet body is inlined to inspect its content.
+    "@/components/result-sheet": {
+      ResultSheet: ({ children }) => React.createElement("div", null, children),
+      ResultReopenBar: () => null,
+    },
     "@/features/environments/context": {
       useEnvironment: () => ({
         activeEnvironment,
@@ -362,14 +368,14 @@ test("phone examples and hints match each form's accepted format without removin
     /close-form|fetch-by-participant/.test(file)
   )) {
     const html = render(file, name)
-    assert.match(html, /placeholder="11999999999"/)
-    assert.ok(html.includes("DDD + número, apenas dígitos, sem +55"))
+    assert.match(html, /placeholder="DDD \+ número, ex\.: 11999999999"/)
+    assert.ok(!html.includes("apenas dígitos, sem +55"))
     assert.ok(html.includes("whatsapp:+55"))
     assert.ok(!html.includes("sem dígito 9"))
   }
 })
 
-test("search forms keep a separate action footer and submit semantics in both task modes", () => {
+test("lookup forms put one submit action inside the search bar after the field, in both task modes", () => {
   for (const [file, name] of tools.filter(([file]) =>
     /conversation-form|fetch-by-participant|fetch-worker|search-tasks/.test(
       file
@@ -384,11 +390,9 @@ test("search forms keep a separate action footer and submit semantics in both ta
       assert.equal(search.length, 1, file)
       assert.match(search[0], /type="submit"/)
       assert.match(search[0], /data-variant="default"/)
-      assert.match(search[0], /data-size="default"/)
-      const row = form
-      assert.match(form, /data-form-actions="true"/)
+      assert.match(form, /class="lookup-bar"/)
       assert.ok(
-        row.indexOf('data-action="search"') > row.indexOf("<input"),
+        form.indexOf('data-action="search"') > form.indexOf("<input"),
         file
       )
       inspectReferences(html)
@@ -610,20 +614,168 @@ test("directory supports category links and safely ignores unknown areas", () =>
   assert.ok(fallback.includes(strings.taskrouter.searchTasks.breadcrumb))
 })
 
-test("sidebar groups disclose tools and single-tool areas link directly", () => {
+test("directory lists each tool once with a single named link", () => {
+  const html = render("components/tool-directory.tsx", "ToolDirectory")
+  assert.ok(!html.includes("<table"))
+  const links = [...html.matchAll(/<a [^>]*class="directory-row"[^>]*>/g)]
+  const hrefs = links.map(([tag]) => tag.match(/href="([^"]+)"/)[1])
+  assert.ok(hrefs.length > 0)
+  assert.equal(new Set(hrefs).size, hrefs.length)
+  for (const [tag] of links) {
+    assert.match(tag, /aria-labelledby="directory-[^"]+-name"/)
+    assert.match(
+      tag,
+      /aria-describedby="directory-[^"]+-purpose directory-[^"]+-area"/
+    )
+  }
+  assert.equal(
+    (html.match(/class="directory-purpose"/g) ?? []).length,
+    hrefs.length
+  )
+  inspectReferences(html)
+})
+
+test("write forms show a permanent notice inside the action footer", () => {
+  for (const [file, name] of [
+    ["features/conversations/components/close-form.tsx", "CloseForm"],
+    [
+      "features/taskrouter/components/assign-workers-form.tsx",
+      "AssignWorkersForm",
+    ],
+    [
+      "features/taskrouter/components/update-worker-feature-form.tsx",
+      "UpdateWorkerFeatureForm",
+    ],
+  ]) {
+    const html = render(file, name)
+    const footer = html.slice(html.indexOf('data-form-actions="true"'))
+    assert.ok(footer.includes(strings.common.writeNotice), file)
+    assert.ok(
+      footer.indexOf(strings.common.writeNotice) < footer.indexOf("<button"),
+      file
+    )
+    assert.ok(html.includes(strings.common.warningBadge.label), file)
+  }
+})
+
+test("close submit explains why it is unavailable and points to the review", () => {
+  const file = "features/conversations/components/close-form.tsx"
+  const empty = render(file, "CloseForm")
+  assert.ok(empty.includes(strings.conversations.close.submitHintFields))
+  assert.match(empty, /aria-describedby="close-submit-hint"/)
+  const filled = render(file, "CloseForm", {
+    states: { [file]: { phones: ["11999999999"] } },
+  })
+  assert.ok(filled.includes(strings.conversations.close.submitHintReview))
+  assert.ok(filled.includes(strings.operationReview.analyze))
+})
+
+test("close tasks by queue shows filters, write notice and why it is unavailable", () => {
+  const file = "features/taskrouter/components/close-tasks-by-queue-form.tsx"
+  const s = strings.taskrouter.closeTasksByQueue
+  const html = render(file, "CloseTasksByQueueForm")
+  assert.ok(html.includes(s.title))
+  assert.ok(html.includes(strings.common.writeNotice))
+  assert.ok(html.includes(strings.common.warningBadge.label))
+  assert.ok(html.includes(s.workspaceRequired))
+  for (const option of Object.values(s.scope.options))
+    assert.ok(html.includes(option.label))
+  assert.match(
+    html,
+    /name="close-tasks-scope"[^>]*checked|checked[^>]*name="close-tasks-scope"/
+  )
+  assert.ok(html.includes(s.submitHintFields))
+  assert.match(html, /aria-describedby="close-tasks-submit-hint"/)
+  assert.ok(html.includes(s.message.counter(0, 1600)))
+})
+
+test("environment form offers the connection test before saving", () => {
+  const html = render(
+    "features/environments/components/environment-form.tsx",
+    "EnvironmentForm",
+    { props: { onSave: noop, onCancel: noop } }
+  )
+  assert.ok(
+    html.indexOf(strings.environments.form.testButton) <
+      html.indexOf(strings.environments.form.saveButton)
+  )
+})
+
+test("WhatsApp senders tool keeps one name and flags Programmable Chat as an estimate", () => {
+  const name = strings.numbers.list.title
+  assert.equal(strings.sidebar.nav.numbers.listNumbers.label, name)
+  assert.equal(strings.numbers.list.breadcrumb, name)
+  assert.equal(strings.numbers.list.metadata.title, name)
+  assert.equal(strings.numbers.list.submit, name)
+  assert.ok(strings.numbers.list.subtitle.includes("estimativa"))
+  const html = render("components/sidebar-nav.tsx", "SidebarNav")
+  assert.ok(html.includes(name))
+})
+
+test("empty environments state offers a single add action", () => {
+  const html = render(
+    "features/environments/components/environments-manager.tsx",
+    "EnvironmentsManager",
+    { activeEnvironment: null }
+  )
+  const label = strings.environments.manager.addButton
+  assert.equal(html.split(`>${label}<`).length - 1, 1)
+  assert.ok(html.includes(strings.environments.manager.emptyTitle))
+})
+
+test("environment list keeps the header action and a named select action", () => {
+  const other = { ...environment, id: "other", name: "Outro" }
+  const html = render(
+    "features/environments/components/environments-manager.tsx",
+    "EnvironmentsManager",
+    { activeEnvironment: other }
+  )
+  assert.ok(html.includes(strings.environments.manager.addButton))
+  const card = render(
+    "features/environments/components/environment-card.tsx",
+    "EnvironmentCard",
+    {
+      props: {
+        env: environment,
+        isActive: false,
+        onSelect: noop,
+        onEdit: noop,
+        onDelete: noop,
+      },
+    }
+  )
+  assert.ok(
+    card.includes(
+      `aria-label="${strings.environments.card.selectAriaLabel(environment.name)}"`
+    )
+  )
+  assert.match(card, /data-action="primary"/)
+})
+
+test("catalog area tags share one neutral style", () => {
+  const html = render("components/tool-directory.tsx", "ToolDirectory")
+  assert.ok(html.includes('class="directory-tag"'))
+  assert.ok(!html.includes("data-area"))
+})
+
+test("sidebar lists every area as a labelled group of direct links", () => {
   const file = "components/sidebar-nav.tsx"
   const html = render(file, "SidebarNav")
   assert.match(html, /href="\/numbers\/list-messaging-numbers"/)
-  assert.ok(
-    html.includes(
-      strings.interface.expandNavigation(strings.sidebar.sections.conversations)
-    )
-  )
-  assert.ok(!html.includes('href="/?area=conversations"'))
+  assert.match(html, /href="\/conversations\/close-by-number"/)
+  assert.match(html, /href="\/settings\/manage-environments"/)
+  for (const section of Object.values(strings.sidebar.sections)) {
+    assert.ok(html.includes(`>${section}</h2>`), section)
+  }
+  assert.ok(!html.includes("aria-expanded"))
+  assert.ok(!html.includes('href="/?area='))
   inspectReferences(html)
   const collapsed = render(file, "SidebarNav", { props: { collapsed: true } })
-  assert.ok(collapsed.includes('href="/?area=conversations"'))
-  assert.ok(collapsed.includes('href="/?area=taskrouter"'))
+  assert.ok(
+    collapsed.includes(
+      `aria-label="${strings.sidebar.nav.conversations.close.label}"`
+    )
+  )
 })
 
 test("close form groups list editing before the separate submit footer", () => {
@@ -637,7 +789,7 @@ test("close form groups list editing before the separate submit footer", () => {
     html.indexOf('data-slot="action-bar"') <
       html.indexOf('data-action="destructive"')
   )
-  assert.match(html, /aria-describedby="close-phones-hint"/)
+  assert.doesNotMatch(html, /close-phones-hint/)
   inspectReferences(html)
   const multiple = render(file, "CloseForm", {
     states: { [file]: { phones: ["11999999999", "11888888888"] } },
@@ -696,4 +848,104 @@ test("operational forms keep exactly one direct footer after every field", () =>
       }
     }
   }
+})
+
+test("environment card and form guide the user to link a Workspace", () => {
+  const workspace = {
+    sid: `WS${"a".repeat(32)}`,
+    friendlyName: "Atendimento",
+  }
+  const cardFile = "features/environments/components/environment-card.tsx"
+  const renderCard = (env) =>
+    render(cardFile, "EnvironmentCard", {
+      props: {
+        env,
+        isActive: false,
+        onSelect: noop,
+        onEdit: noop,
+        onDelete: noop,
+      },
+    })
+  const without = renderCard(environment)
+  assert.ok(without.includes(strings.environments.card.workspaceMissing))
+  const linked = renderCard({ ...environment, workspace })
+  assert.ok(linked.includes(workspace.friendlyName))
+  assert.ok(linked.includes(workspace.sid))
+  assert.ok(!linked.includes(strings.environments.card.workspaceMissing))
+
+  const form = render(
+    "features/environments/components/environment-form.tsx",
+    "EnvironmentForm",
+    { props: { onSave: noop, onCancel: noop } }
+  )
+  const labels = strings.environments.form.workspace
+  assert.ok(form.includes(labels.label))
+  assert.ok(form.includes(labels.missing))
+  assert.ok(form.includes(labels.needCredentials))
+  assert.match(form, /<label[^>]*for="env-workspace-choices"/)
+  const editing = render(
+    "features/environments/components/environment-form.tsx",
+    "EnvironmentForm",
+    {
+      props: {
+        onSave: noop,
+        onCancel: noop,
+        initial: { ...environment, workspace },
+      },
+    }
+  )
+  assert.ok(
+    editing.includes(labels.linked(workspace.friendlyName, workspace.sid))
+  )
+})
+
+test("queue picker exposes one labelled combobox for typing and selection", () => {
+  const html = render(
+    "features/taskrouter/components/queue-picker.tsx",
+    "QueuePicker",
+    {
+      props: {
+        id: "queue",
+        workspaceSid: `WS${"b".repeat(32)}`,
+        value: null,
+        onSelect: noop,
+      },
+    }
+  )
+  const labels = strings.taskrouter.closeTasksByQueue.queue
+  assert.match(html, /<label[^>]*for="queue"/)
+  assert.match(html, /<input[^>]*id="queue"[^>]*role="combobox"/)
+  const loaded = render(
+    "features/taskrouter/components/queue-picker.tsx",
+    "QueuePicker",
+    {
+      props: {
+        id: "queue",
+        workspaceSid: `WS${"b".repeat(32)}`,
+        value: null,
+        onSelect: noop,
+      },
+      states: {
+        "features/taskrouter/components/queue-picker.tsx": {
+          queues: [{ sid: `WQ${"1".repeat(32)}`, friendlyName: "Suporte" }],
+          nextPageToken: "token",
+        },
+      },
+    }
+  )
+  assert.ok(loaded.includes(labels.searchPlaceholder))
+  assert.doesNotMatch(loaded, /<select\b/)
+  assert.doesNotMatch(loaded, /Atualizar filas|Carregar mais filas/)
+})
+
+test("JSON blocks highlight keys, strings and literals while escaping text", () => {
+  const html = render("components/json-block.tsx", "JsonBlock", {
+    props: { value: '{"label":"<script>","enabled":false,"count":-2.5}' },
+  })
+  assert.match(html, /class="json-block\b/)
+  assert.match(html, /data-json-token="key">&quot;label&quot;</)
+  assert.match(html, /data-json-token="string">&quot;&lt;script&gt;&quot;</)
+  assert.match(html, /data-json-token="literal">false</)
+  assert.match(html, /data-json-token="literal">-2\.5</)
+  assert.doesNotMatch(html, /<script>/)
 })

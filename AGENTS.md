@@ -7,7 +7,7 @@ Guia obrigatório para agentes de IA que operam neste repositório. Leia-o por i
 - `README.md` é a fonte de verdade funcional e técnica para desenvolvedores.
 - `AGENTS.md` é a fonte de verdade operacional para agentes.
 - `CLAUDE.md` apenas aponta para este arquivo.
-- Não crie documentação paralela de fases, auditorias ou redesign. Atualize `README.md` quando o comportamento ou a estrutura mudar e este arquivo quando as regras de contribuição mudarem.
+- `DESIGN.md` é a fonte de verdade de interface (tokens, tipografia, componentes, layout, tema) e `docs/design-system/` guarda auditoria, matriz de migração, decisões e validação do design system. Não crie outra documentação paralela de fases, auditorias ou redesign. Atualize `README.md` quando o comportamento ou a estrutura mudar e este arquivo quando as regras de contribuição mudarem.
 - Código e testes prevalecem se uma divergência documental for encontrada; corrija a documentação no mesmo trabalho e sinalize a divergência.
 
 ## 2. Contexto do projeto
@@ -18,7 +18,7 @@ Switchboard é um dashboard interno, em pt-BR, para operações Twilio em Conver
 | --- | --- |
 | Framework | Next.js 16, App Router |
 | Linguagem | TypeScript estrito |
-| UI | React 19, Tailwind CSS 4, Radix UI/shadcn e Lucide |
+| UI | React 19, Tailwind CSS 4, Radix UI/shadcn, Lucide e Geist (ver `DESIGN.md`) |
 | API externa | pacote `twilio` |
 | Runtime | Node.js 22 ou superior |
 | Persistência | somente `localStorage`; sem banco de dados |
@@ -241,6 +241,8 @@ Além dos comandos, confirme conforme o escopo:
 
 ### UI e acessibilidade
 
+- siga `DESIGN.md`: tokens semânticos de `app/styles/tokens.css`, sem hex/`oklch()` literal em componente, raios e tipografia da escala, sem blur/gradiente/glow;
+- regras CSS que disputam com utilities do Tailwind (por exemplo `display` em `Button`) ficam fora de `@layer`;
 - strings e metadata em pt-BR via `lib/strings.ts`;
 - labels, nomes acessíveis, foco e navegação por teclado;
 - `WarningBadge` e confirmação em writes;
@@ -262,3 +264,13 @@ Além dos comandos, confirme conforme o escopo:
 - nenhum retry automático de escrita.
 
 Faça também validação manual do golden path e dos principais edge cases da funcionalidade alterada. Operações reais de escrita só podem ser testadas em ambiente Twilio autorizado e com o alvo revisado.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

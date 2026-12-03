@@ -2,7 +2,6 @@
 
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
-import { Search } from "lucide-react"
 import { useId, type ComponentProps } from "react"
 
 export function SearchInput({
@@ -18,12 +17,11 @@ export function SearchInput({
           {props["aria-label"]}
         </label>
       )}
-      <Search aria-hidden="true" className="search-input-icon" />
       <Input
         type="search"
         {...props}
         id={id}
-        className={cn("search-control search-input", className)}
+        className={cn("search-control", className)}
       />
     </div>
   )

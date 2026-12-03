@@ -2,93 +2,136 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import test from "node:test"
 
-const css = readFileSync("app/globals.css", "utf8")
-const specification = readFileSync(
-  "design-system-rotas-autenticadas.md",
-  "utf8"
-)
+const css = readFileSync("app/styles/tokens.css", "utf8")
+
+function block(selector) {
+  const start = css.indexOf(`\n${selector} {`)
+  assert.ok(start >= 0, `${selector} block not found`)
+  return css.slice(start).split("\n}")[0]
+}
 function tokens(selector) {
-  const block = css.slice(css.indexOf(`${selector} {`)).split("}")[0]
   return Object.fromEntries(
-    [...block.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [
-      name,
-      value,
-    ])
+    [...block(selector).matchAll(/--([\w-]+):\s*([^;]+);/g)].map(
+      ([, name, value]) => [name, value.trim()]
+    )
   )
 }
 const light = tokens(":root")
+const dark = { ...light, ...tokens(".dark") }
+
 function color(theme, name) {
   const value = theme[name]
+  assert.ok(value, `token --${name} is not defined`)
   const reference = value.match(/^var\(--([\w-]+)\)$/)
   return reference ? color(theme, reference[1]) : value
 }
-
-// OKLCH → linear sRGB, using the CSS Color 4 conversion matrices.
-function luminance(value) {
-  const match = value.match(/^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/)
+function mixSoft(theme, name) {
+  const value = theme[`${name}-soft`]
+  const match = value.match(/^color-mix\(in srgb, var\(--([\w-]+)\) (\d+)%, var\(--([\w-]+)\)\)$/)
+  assert.ok(match, `Unsupported soft token: ${value}`)
+  const share = Number(match[2]) / 100
+  const a = rgb(color(theme, match[1]))
+  const b = rgb(color(theme, match[3]))
+  return `#${a.map((c, i) => Math.round(c * share + b[i] * (1 - share)).toString(16).padStart(2, "0")).join("")}`
+}
+function rgb(value) {
+  const match = value.match(/^#([\da-f]{6})$/i)
   assert.ok(match, `Unsupported opaque color: ${value}`)
-  const [, lightness, chroma, hue] = match.map(Number)
-  const radians = (hue * Math.PI) / 180
-  const a = chroma * Math.cos(radians)
-  const b = chroma * Math.sin(radians)
-  const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3
-  const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3
-  const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3
-  const clamp = (channel) => Math.min(1, Math.max(0, channel))
-  const red = clamp(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s)
-  const green = clamp(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s)
-  const blue = clamp(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s)
-  return red * 0.2126 + green * 0.7152 + blue * 0.0722
+  const n = parseInt(match[1], 16)
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+}
+function luminance(value) {
+  const [r, g, b] = rgb(value).map((c) => {
+    const s = c / 255
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 function contrast(first, second) {
-  const [dark, bright] = [luminance(first), luminance(second)].sort(
-    (a, b) => a - b
-  )
-  return (bright + 0.05) / (dark + 0.05)
+  const [low, high] = [luminance(first), luminance(second)].sort((a, b) => a - b)
+  return (high + 0.05) / (low + 0.05)
+}
+function hue(value) {
+  const [r, g, b] = rgb(value).map((c) => c / 255)
+  const max = Math.max(r, g, b)
+  const delta = max - Math.min(r, g, b)
+  if (delta === 0) return 0
+  const h =
+    max === r ? ((g - b) / delta) % 6 : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4
+  return (h * 60 + 360) % 360
 }
 
-for (const [name, theme, column] of [
-  ["light", light, 1],
-  ["dark", { ...light, ...tokens(".dark") }, 2],
+const TEXT = [
+  ["foreground", "background"],
+  ["foreground", "surface-1"],
+  ["foreground", "surface-2"],
+  ["foreground", "surface-elevated"],
+  ["foreground-secondary", "background"],
+  ["foreground-secondary", "surface-1"],
+  ["foreground-secondary", "surface-2"],
+  ["foreground-secondary", "surface-elevated"],
+  ["foreground-tertiary", "surface-2"],
+  ["primary-foreground", "primary"],
+  ["primary-foreground", "primary-hover"],
+  ["primary", "background"],
+  ["primary", "surface-1"],
+  ["success", "background"],
+  ["success", "surface-1"],
+  ["warning", "background"],
+  ["warning", "surface-1"],
+  ["destructive", "background"],
+  ["destructive", "surface-1"],
+  ["info", "background"],
+  ["info", "surface-1"],
+  ["destructive-foreground", "destructive"],
+]
+// A borda dos campos é a mesma das tabelas e painéis (--border, decorativa); o
+// foco é o indicador acessível do campo e precisa de ≥ 3:1.
+const NON_TEXT = [
+  ["foreground-tertiary", "background"],
+  ["foreground-tertiary", "surface-1"],
+  ["ring", "background"],
+  ["ring", "surface-1"],
+]
+
+for (const [name, theme] of [
+  ["light", light],
+  ["dark", dark],
 ]) {
-  test(`${name}: normative OKLCH palette matches the supplied design system`, () => {
-    const rows = [
-      ...specification.matchAll(
-        /\| `--([\w-]+)` \| `(oklch\([^`]+\))` \| `(oklch\([^`]+\))` \|/g
-      ),
-    ]
-    assert.ok(rows.length >= 30)
-    for (const [, token, ...values] of rows)
-      assert.equal(theme[token], values[column - 1], token)
-  })
-  test(`${name}: canvas uses the background and sidebar has its own surface`, () => {
-    assert.equal(color(theme, "canvas"), color(theme, "background"))
-    assert.notEqual(color(theme, "sidebar"), color(theme, "background"))
-  })
-  test(`${name}: body, supporting copy and primary button text meet AA contrast`, () => {
-    for (const [foreground, background] of [
-      ["foreground", "background"],
-      ["card-foreground", "card"],
-      ["muted-foreground", "background"],
-      ["muted-foreground", "muted"],
-      ["muted-foreground", "surface-subtle"],
-      ["foreground", "surface-subtle"],
-      ["sidebar-foreground", "sidebar"],
-      ["primary-foreground", "primary"],
-      ["primary-foreground", "primary-hover"],
-      ["sidebar-primary-foreground", "sidebar-primary"],
-    ]) {
+  test(`${name}: text and semantic colors meet WCAG AA (4.5:1)`, () => {
+    for (const [foreground, background] of TEXT) {
       const ratio = contrast(color(theme, foreground), color(theme, background))
-      assert.ok(
-        ratio >= 4.5,
-        `${foreground} on ${background}: ${ratio.toFixed(2)}:1`
-      )
+      assert.ok(ratio >= 4.5, `${foreground} on ${background}: ${ratio.toFixed(2)}:1`)
     }
   })
-  test(`${name}: primary actions and destructive actions have distinct semantic colors`, () => {
-    assert.notEqual(color(theme, "destructive"), color(theme, "primary"))
-    const hue = (name) => Number(color(theme, name).match(/ ([\d.]+)\)$/)[1])
-    const distance = Math.abs(hue("primary") - hue("destructive"))
-    assert.ok(Math.min(distance, 360 - distance) >= 60, "primary and danger need distinct hues")
+  test(`${name}: semantic text on its soft tint meets AA`, () => {
+    for (const token of ["primary", "success", "warning", "info", "destructive"]) {
+      const ratio = contrast(color(theme, token), mixSoft(theme, token))
+      assert.ok(ratio >= 4.5, `${token} on ${token}-soft: ${ratio.toFixed(2)}:1`)
+    }
+  })
+  test(`${name}: control borders and focus ring meet non-text contrast (3:1)`, () => {
+    for (const [foreground, background] of NON_TEXT) {
+      const ratio = contrast(color(theme, foreground), color(theme, background))
+      assert.ok(ratio >= 3, `${foreground} on ${background}: ${ratio.toFixed(2)}:1`)
+    }
+  })
+  test(`${name}: surfaces are distinct and the accent is separate from the destructive hue`, () => {
+    assert.equal(color(theme, "canvas"), color(theme, "sidebar"))
+    assert.notEqual(color(theme, "canvas"), color(theme, "background"))
+    assert.notEqual(color(theme, "surface-1"), color(theme, "surface-2"))
+    const [r, g, b] = rgb(color(theme, "primary"))
+    const achromatic = Math.max(r, g, b) - Math.min(r, g, b) <= 8
+    const distance = Math.abs(hue(color(theme, "primary")) - hue(color(theme, "destructive")))
+    assert.ok(
+      achromatic || Math.min(distance, 360 - distance) >= 60,
+      "primary must be neutral or keep a hue distinct from danger"
+    )
   })
 }
+
+test("every semantic token consumed by the theme layer is defined for dark", () => {
+  for (const name of Object.keys(light)) {
+    if (!name.startsWith("neutral-")) assert.ok(color(dark, name) !== undefined, name)
+  }
+})

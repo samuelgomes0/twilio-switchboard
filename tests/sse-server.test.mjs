@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
+import { setTimeout as delay } from "node:timers/promises"
 import { createLoader } from "./typescript-loader.mjs"
 
 const credentials = {
@@ -54,7 +55,7 @@ for (const [endpoint, operationName, input, result] of flows) {
     assert.equal(last.level, "error")
   })
 
-  test(`${endpoint}: request abort and response cancellation retain signal propagation`, async () => {
+  test(`${endpoint}: abort propagates and the response body closes without consumer cancellation`, async () => {
     for (const mode of ["request", "response", "preaborted"]) {
       const controller = new AbortController()
       if (mode === "preaborted") controller.abort()
@@ -72,11 +73,58 @@ for (const [endpoint, operationName, input, result] of flows) {
       if (mode === "preaborted") assert.equal(receivedSignal, undefined)
       else assert.equal(receivedSignal?.aborted, true)
       finish()
-      if (mode !== "response") await reader.cancel()
-      reader.releaseLock()
+      const timeout = new AbortController()
+      try {
+        const readToEnd = async () => {
+          while (!(await reader.read()).done) {}
+        }
+        await Promise.race([
+          readToEnd(),
+          delay(1000, undefined, { signal: timeout.signal }).then(() => {
+            assert.fail(`SSE body did not close after ${mode}`)
+          }),
+        ])
+      } finally {
+        timeout.abort()
+        reader.releaseLock()
+      }
     }
   })
 }
+
+test("skill assignment validates level before creating the client and preserves zero and absence", async () => {
+  let clientsCreated = 0
+  const receivedLevels = []
+  const { POST } = createLoader({
+    "@/lib/twilio-client": { getTwilioClient: () => { clientsCreated++; return {} } },
+    "@/features/taskrouter/lib/assign-workers": {
+      assignWorkersToQueue: async ({ level }) => {
+        receivedLevels.push(level)
+        return { totalUpdated: 1, totalSkipped: 0, totalErrors: 0 }
+      },
+    },
+  })("app/api/taskrouter/add-skill-to-workers/route.ts")
+  const submit = optionalFields => POST(new Request("http://localhost", {
+    method: "POST",
+    body: JSON.stringify({ ...credentials, workspaceSid, skill: "skill", emails: ["worker"], ...optionalFields }),
+  }))
+
+  for (const level of [true, false, [], [0], {}, "", " ", "bad", -1, 6, "Infinity"]) {
+    const response = await submit({ level })
+    assert.equal(response.status, 400, JSON.stringify(level))
+    assert.equal(typeof (await response.json()).error, "string")
+  }
+  assert.equal(clientsCreated, 0)
+  assert.deepEqual(receivedLevels, [])
+
+  for (const fields of [{}, { level: null }, { level: 0 }, { level: " 0 " }, { level: 2.5 }, { level: "5" }]) {
+    const response = await submit(fields)
+    assert.equal(response.status, 200)
+    await response.text()
+  }
+  assert.equal(clientsCreated, 6)
+  assert.deepEqual(receivedLevels, [null, null, 0, 0, 2.5, 5])
+})
 
 test("SSE serialization retains JSON escaping, field overwrite order and exceptions", () => {
   const { sseEvent } = createLoader()("features/conversations/lib/close.ts")

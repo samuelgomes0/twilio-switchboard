@@ -2,6 +2,7 @@
 import { useBrowserState } from "@/components/use-browser-state"
 
 import { navigateSuggestions } from "@/components/suggestion-keyboard"
+import { Input } from "@/components/ui/input"
 import { X } from "lucide-react"
 import * as React from "react"
 
@@ -94,7 +95,7 @@ export function StoredInput({
         } else if (showDropdown) navigateSuggestions(event)
       }}
     >
-      <input
+      <Input
         id={id}
         aria-describedby={ariaDescribedBy}
         aria-invalid={ariaInvalid}

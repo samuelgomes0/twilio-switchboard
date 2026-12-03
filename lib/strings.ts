@@ -4,10 +4,8 @@ export const strings = {
     expandSidebar: "Expandir navegação",
     toolDirectory: "Ferramentas",
     toolSearch: "Buscar por nome ou finalidade…",
-    allAreas: "Todas as áreas",
+    allAreas: "Todas",
     filterArea: "Filtrar por área",
-    toolColumn: "Ferramenta",
-    openTool: "Abrir ferramenta",
     configureEnvironment: "Configurar ambiente",
     catalogCount: (count: number) =>
       `${count} ferramenta${count === 1 ? "" : "s"}`,
@@ -16,9 +14,6 @@ export const strings = {
     searchShortcut: "Ctrl K",
     searchPlaceholder: "Digite uma ferramenta ou operação…",
     noToolsFound: "Nenhuma ferramenta encontrada. Tente outro termo.",
-    expandNavigation: (section: string) => `Expandir ou recolher ${section}`,
-    areaColumn: "Área",
-    purposeColumn: "O que você pode fazer",
     savedEnvironments: "Ambientes salvos",
     storageLabel: "Armazenamento",
     environmentSelectedHint:
@@ -77,6 +72,40 @@ export const strings = {
     discard:
       "Há preenchimento ou uma operação em andamento nesta página. Sair pode descartar dados e interromper o acompanhamento. Deseja sair?",
   },
+  resultSheet: {
+    title: "Resultado da consulta",
+    close: "Fechar",
+    closeIcon: "Fechar painel",
+    reopen: "Ver resultado",
+    ready: "Resultado da última consulta disponível.",
+  },
+  operationSheet: {
+    title: {
+      running: "Executando operação…",
+      success: "Operação concluída",
+      partial: "Concluída com pendências",
+      error: "A operação falhou",
+      cancelled: "Operação cancelada",
+    },
+    processing: (current: number, total: number) =>
+      `Processando o item ${current} de ${total}`,
+    outcome: {
+      success: "Todos os itens foram processados sem pendências.",
+      partial: "Alguns itens ficaram pendentes. Confira a tabela abaixo.",
+      error:
+        "A execução foi interrompida por um erro. Os resultados já recebidos foram mantidos.",
+      cancelled:
+        "Você cancelou a operação. Cancelar interrompe os próximos itens, mas não desfaz uma alteração já enviada à Twilio.",
+    },
+    lockedHint:
+      "Esta janela não fecha enquanto a operação roda. Use “Cancelar operação” para interromper.",
+    cancel: "Cancelar operação",
+    close: "Fechar",
+    closeIcon: "Fechar painel",
+    logShow: "Ver log",
+    logHide: "Ocultar log",
+    reopen: "Ver resultado da última execução",
+  },
   common: {
     storageSaveFailed:
       "Não foi possível salvar. Seu preenchimento foi mantido; verifique o armazenamento do navegador e tente novamente.",
@@ -128,9 +157,9 @@ export const strings = {
       workspaceSid: "WSxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
       accountSid: "ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
       taskSid: "WTxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-      phone: "+5511999999999",
-      localPhone: "11999999999",
-      worker: "WKxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ou nome amigável",
+      phone: "Ex.: +5511999999999",
+      localPhone: "DDD + número, ex.: 11999999999",
+      worker: "SID (WK…) ou nome amigável exato",
       skill: "suporte-tecnico",
       level: "5",
     },
@@ -150,8 +179,10 @@ export const strings = {
     comingSoon: "Em breve",
     logOfOperations: "Log de operações",
     recentHistory: {
-      title: "Atividade recente neste navegador",
+      title: "Consultas recentes neste navegador",
       reuse: "Executar novamente esta consulta",
+      queryColumn: "Registro",
+      dateColumn: "Executada em",
     },
     noEnvironmentSelected: {
       title: "Nenhum ambiente selecionado",
@@ -167,8 +198,6 @@ export const strings = {
     aborted: "Operação cancelada",
     remove: "Remover",
     workspaceSidInvalid: "Deve começar com WS e ter 34 caracteres",
-    workspaceSidHint:
-      "Use o Workspace do TaskRouter (WS + 32 caracteres), não o Account SID.",
     contextEnvironmentMismatch:
       "Este link foi aberto a partir de outro ambiente. Os campos não foram reaproveitados. Volte ao ambiente de origem ou informe os identificadores do ambiente atual.",
     phoneDigitsOnly: "Deve conter apenas dígitos",
@@ -178,6 +207,8 @@ export const strings = {
       tooltip:
         "Esta operação modifica dados no Twilio. Revise os campos antes de executar.",
     },
+    writeNotice:
+      "Esta operação altera dados na Twilio. Confira o ambiente e os alvos antes de confirmar.",
   },
   sidebar: {
     navigationAriaLabel: "Navegação principal",
@@ -201,7 +232,7 @@ export const strings = {
     nav: {
       numbers: {
         listNumbers: {
-          label: "Classificar Senders",
+          label: "Listar Senders do WhatsApp",
         },
       },
       conversations: {
@@ -246,33 +277,32 @@ export const strings = {
       conversations: {
         label: "Conversations",
         description:
-          "Consulte detalhes, participantes e mensagens de Conversations ou encerre atendimentos ativos por número.",
+          "Consulte Conversations por SID ou número e encerre os ativos.",
       },
       taskrouter: {
         label: "TaskRouter",
-        description: "Consulte Tasks e Workers e gerencie skills e plugins.",
+        description:
+          "Consulte Tasks e Workers, encerre Tasks por fila e gerencie skills e plugins.",
       },
       settings: {
         label: "Configurações",
-        description:
-          "Gerencie ambientes Twilio, contatos e valores reutilizados nos formulários.",
+        description: "Gerencie ambientes Twilio, contatos e valores salvos.",
       },
       numbers: {
         label: "Números",
         description:
-          "Liste números WhatsApp e confira configurações de Conversations e classificações estimadas de serviço.",
+          "Liste os Senders do WhatsApp e veja o serviço de cada número.",
       },
     },
   },
   conversations: {
     page: {
       title: "Conversations",
-      subtitle:
-        "Consulte Conversations, analise mensagens e encerre atendimentos ativos.",
+      subtitle: "Consulte Conversations, veja mensagens e encerre os ativos.",
       metadata: {
         title: "Ferramentas para Conversations",
         description:
-          "Consulte detalhes, participantes e mensagens de Conversations e encerre atendimentos ativos.",
+          "Consulte Conversations por SID ou número de WhatsApp e encerre os ativos.",
       },
       intro: {
         badge: "Conversations API",
@@ -288,10 +318,10 @@ export const strings = {
       searchTasksForNumber: "Buscar Tasks deste número",
       title: "Consultar Conversation",
       subtitle:
-        "Consulte detalhes, participantes e mensagens usando o Conversation SID.",
+        "Veja detalhes, participantes e mensagens de um Conversation pelo SID.",
       details: "Detalhes",
       messages: "Mensagens",
-      tabs: "Informações da Conversation",
+      tabs: "Informações do Conversation",
       result: "Resultado da consulta",
       retry: "Tentar novamente",
       sidLabel: "Conversation SID",
@@ -309,13 +339,13 @@ export const strings = {
       invalidInput:
         "Dados da consulta inválidos. Verifique o SID e as credenciais.",
       apiError:
-        "Não foi possível consultar a Conversation. Verifique o SID e as credenciais e tente novamente.",
+        "Não foi possível consultar o Conversation. Verifique o SID e as credenciais e tente novamente.",
     },
     fetch: {
       metadata: {
-        title: "Detalhes da Conversation por SID",
+        title: "Detalhes do Conversation por SID",
         description:
-          "Consulte dados gerais, atributos e participantes de uma Conversation pelo SID.",
+          "Consulte dados gerais, atributos e participantes de um Conversation pelo SID.",
       },
       result: {
         dateCreated: "Criada em",
@@ -334,12 +364,11 @@ export const strings = {
     history: {
       sidLabel: "Conversation SID",
       sidPlaceholder: "CHxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-      sidHint: "Formato: CH seguido de 32 caracteres hexadecimais",
       sidInvalid: "Deve começar com CH e ter 34 caracteres",
       metadata: {
-        title: "Mensagens da Conversation por SID",
+        title: "Mensagens do Conversation por SID",
         description:
-          "Pesquise, filtre e exporte as mensagens de uma Conversation pelo SID.",
+          "Pesquise, filtre e exporte as mensagens de um Conversation pelo SID.",
       },
       filters: {
         contentLabel: "Buscar no conteúdo",
@@ -366,7 +395,7 @@ export const strings = {
         messagesHeading: "Mensagens",
         filteredMessageCount: (filtered: number, total: number) =>
           `${filtered} de ${total} mensagem(ns)`,
-        empty: "Nenhuma mensagem encontrada nesta Conversation.",
+        empty: "Nenhuma mensagem encontrada neste Conversation.",
         noFilteredMessages: "Nenhuma mensagem corresponde aos filtros.",
         limitWarning:
           "Exibindo as 1.000 mensagens mais recentes. Os filtros e a exportação consideram apenas essas mensagens.",
@@ -384,14 +413,14 @@ export const strings = {
     closeSingle: {
       button: "Encerrar Conversation",
       closing: "Encerrando…",
-      ariaLabel: (sid: string) => `Encerrar a Conversation ativa ${sid}`,
-      confirmTitle: "Encerrar esta Conversation?",
+      ariaLabel: (sid: string) => `Encerrar o Conversation ativo ${sid}`,
+      confirmTitle: "Encerrar este Conversation?",
       confirmDescription: (sid: string) =>
-        `A Conversation ${sid} será encerrada. Esta ação não pode ser desfeita e afeta apenas esta conversa.`,
+        `O Conversation ${sid} será encerrado. Esta ação não pode ser desfeita e afeta apenas esta conversa.`,
       confirmAction: "Encerrar Conversation",
-      success: "Conversation encerrada com sucesso.",
+      success: "Conversation encerrado com sucesso.",
       notActive:
-        "A Conversation não está mais ativa. Seu estado foi atualizado; nenhum encerramento foi realizado.",
+        "O Conversation não está mais ativo. Seu estado foi atualizado; nenhum encerramento foi realizado.",
       error:
         "Não foi possível confirmar o encerramento. Atualize a consulta para verificar o estado antes de tentar novamente.",
     },
@@ -412,26 +441,32 @@ export const strings = {
       },
       breadcrumb: "Encerrar por Número",
       title: "Encerrar Conversations por número",
-      subtitle:
-        "Encerre Conversations ativas vinculadas aos números informados.",
+      subtitle: "Encerre os Conversations ativos de um ou mais números.",
       metadata: {
         title: "Encerrar Conversations por Número",
         description:
-          "Localize e encerre Conversations ativas vinculadas a números de telefone.",
+          "Encerre os Conversations ativos de um ou mais números de telefone.",
       },
       phoneLabel: "Número de telefone",
-      phoneLabelHint: "(DDD + número, apenas dígitos, sem +55)",
       invalidPhone:
         "Informe um número brasileiro com DDD, com ou sem +55 ou whatsapp:+55",
       maxExceeded: (max: number) => `; máximo de ${max} por vez`,
       addPhone: "Adicionar número",
       removePhone: "Remover número",
       submit: "Encerrar Conversations",
+      submitHintFields:
+        "Informe ao menos um número válido e selecione um ambiente para revisar os alvos.",
+      submitHintReview:
+        "Para liberar “Encerrar Conversations”, clique antes em “Revisar alvos”.",
+      submitHintEmpty:
+        "A revisão não encontrou Conversations ativos para encerrar.",
       confirmTitle: "Encerrar conversations?",
       confirmDescription: (n: number, environment: string) =>
-        `No ambiente ${environment}, serão encerradas somente as Conversations ativas da prévia, vinculadas aos ${n} número(s) abaixo. Recursos que mudaram de estado serão ignorados. Esta ação não pode ser desfeita.`,
+        `No ambiente ${environment}, serão encerrados somente os Conversations ativos da prévia, vinculados aos ${n} número(s) abaixo. Recursos que mudaram de estado serão ignorados. Esta ação não pode ser desfeita.`,
       confirmTargets: "Números que serão consultados",
       confirmAction: "Encerrar Conversations revisadas",
+      sheetDescription: (n: number, environment: string) =>
+        `${n} número(s) · Ambiente: ${environment}`,
       summary: {
         prefix: "Concluído:",
         closed: (n: number) => `${n} conversation(s) encerrada(s)`,
@@ -445,7 +480,7 @@ export const strings = {
     },
     fetchByParticipant: {
       loadingPage: "Carregando Conversations por Número…",
-      loadingResults: "Buscando Conversations vinculadas ao número…",
+      loadingResults: "Buscando Conversations vinculados ao número…",
       progress: (pages: number, count: number) =>
         `Buscando todas as conversas… ${pages} página(s) consultada(s), ${count} conversa(s) encontrada(s). As ativas aparecem primeiro.`,
       cancelled:
@@ -455,14 +490,13 @@ export const strings = {
       invalidPhone: "Informe o DDD e o número com 10 ou 11 dígitos, sem +55.",
       breadcrumb: "Conversations por Número",
       title: "Conversations por número",
-      subtitle: "Localize Conversations vinculadas a um número do WhatsApp.",
+      subtitle: "Encontre os Conversations de um número de WhatsApp.",
       metadata: {
         title: "Conversations por Número",
         description:
-          "Localize Conversations associadas a um número de WhatsApp e consulte seus detalhes ou mensagens.",
+          "Encontre os Conversations de um número de WhatsApp e abra detalhes ou mensagens.",
       },
       phoneLabel: "Número de telefone",
-      phoneLabelHint: "(DDD + número, apenas dígitos, sem +55)",
       filterLabel: "Filtrar por estado",
       stateOptions: {
         all: "Todos",
@@ -488,6 +522,36 @@ export const strings = {
     },
   },
   taskrouter: {
+    closeTasksByQueueServer: {
+      taskCloseReason: "Encerrada em lote pelo Switchboard",
+      queuesFailed: "Não foi possível listar as filas do Workspace.",
+      invalidQueue: "Informe um SID de fila válido.",
+      invalidScope: "Selecione quais tasks deseja encerrar.",
+      invalidMessage: "A mensagem deve ter até 1.600 caracteres.",
+      processing: (sid: string) => `Verificando a task ${sid}.`,
+      messageSent: (sid: string) =>
+        `Mensagem enviada ao Conversation vinculado à task ${sid}.`,
+      conversationAlreadyClosed: (sid: string) =>
+        `O Conversation vinculado à task ${sid} já estava encerrado. A mensagem não foi enviada e a task segue para encerramento.`,
+      conversationClosed: (sid: string) =>
+        `Conversation vinculado à task ${sid} encerrado.`,
+      closed: (sid: string) => `Task ${sid} encerrada.`,
+      reasons: {
+        changed: (sid: string) =>
+          `Task ${sid} ignorada porque mudou desde a revisão.`,
+        missing_conversation: (sid: string) =>
+          `Task ${sid} mantida aberta por falta de vínculo válido com um Conversation.`,
+        message_failed: (sid: string) =>
+          `Task ${sid} mantida aberta porque o envio da mensagem não foi confirmado.`,
+        conversation_close_failed: (sid: string) =>
+          `Task ${sid} mantida aberta porque o encerramento do Conversation não foi confirmado.`,
+        read_failed: (sid: string) =>
+          `Não foi possível revalidar a task ${sid}.`,
+        close_failed: (sid: string) =>
+          `Não foi possível confirmar o encerramento da task ${sid}.`,
+      },
+      done: "Processamento da fila concluído.",
+    },
     workspace: {
       remembered: "Workspace reutilizado nas ferramentas deste ambiente.",
       list: "Selecionar por nome",
@@ -502,9 +566,191 @@ export const strings = {
       loadError:
         "Não foi possível listar os Workspaces. Confira o ambiente e as permissões ou informe o SID.",
     },
+    workspaceRequired: {
+      title: "Vincule um Workspace ao ambiente",
+      subtitle: "O TaskRouter usa o Workspace vinculado ao ambiente ativo.",
+      steps: [
+        "Abra Configurações → Ambientes Twilio.",
+        "Edite o ambiente ativo, liste os Workspaces da conta e escolha um.",
+        "Salve o ambiente e volte a esta ferramenta.",
+      ],
+      link: "Ir para Ambientes Twilio",
+    },
+    closeTasksByQueue: {
+      title: "Encerrar tasks por fila",
+      breadcrumb: "Encerrar tasks por fila",
+      subtitle:
+        "Encerre as tasks pendentes ou em atendimento de uma fila, com mensagem opcional.",
+      metadata: {
+        title: "Encerrar tasks por fila",
+        description:
+          "Revise e encerre as tasks de uma fila, com mensagem opcional no Conversation vinculado.",
+      },
+      workspaceLabel: "Workspace",
+      workspaceLinked: (name: string, sid: string) => `${name || sid} (${sid})`,
+      workspaceRequired: "Nenhum Workspace vinculado a este ambiente.",
+      workspaceChange: "Alterar em Ambientes Twilio",
+      queue: {
+        label: "Fila",
+        loading: "Buscando filas…",
+        choose: "Filas do Workspace",
+        option: (name: string, sid: string) =>
+          name ? `${name} · ${sid}` : sid,
+        empty: "Nenhuma fila neste Workspace.",
+        searchPlaceholder: "Busque pelo nome ou SID",
+        noMatch: "Nenhuma fila encontrada.",
+        retry: "Tentar novamente",
+        loadError: "Não foi possível buscar as filas.",
+        required: "Selecione uma fila da lista.",
+      },
+      scope: {
+        legend: "Quais tasks encerrar",
+        options: {
+          waiting: {
+            label: "Aguardando atendimento",
+            hint: "Cancela as tasks pendentes e reservadas.",
+          },
+          assigned: {
+            label: "Em atendimento",
+            hint: "Move as tasks atribuídas a um Worker para finalização (wrapping).",
+          },
+          both: {
+            label: "Ambos",
+            hint: "Cancela as aguardando e move as em atendimento para finalização (wrapping).",
+          },
+        },
+      },
+      message: {
+        label: "Mensagem (opcional)",
+        placeholder:
+          "Enviada no Conversation vinculado a cada task. Ex.: Encerramos este atendimento.",
+        counter: (count: number, limit: number) =>
+          `${count}/${limit} caracteres`,
+        tooLong: (limit: number) =>
+          `A mensagem pode ter no máximo ${limit} caracteres.`,
+      },
+      analyze: "Revisar tasks",
+      analyzing: "Consultando tasks…",
+      submit: "Encerrar tasks",
+      submitHintFields:
+        "Informe o Workspace, selecione uma fila e mantenha a mensagem dentro do limite para revisar as tasks.",
+      submitHintReview:
+        "Para liberar “Encerrar tasks”, clique antes em “Revisar tasks”.",
+      submitHintEmpty:
+        "Nenhuma task da fila corresponde ao filtro escolhido; não há o que encerrar.",
+      review: {
+        title: "Tasks revisadas",
+        summary: (count: number, queue: string) =>
+          `${count} task(s) na fila ${queue}`,
+        waiting: (count: number) => `Aguardando atendimento: ${count}`,
+        assigned: (count: number) => `Em atendimento: ${count}`,
+        hint: "A execução inclui somente as tasks desta prévia. O estado e a fila são conferidos de novo antes de cada alteração. Revise novamente após cinco minutos ou ao alterar os campos.",
+        partial:
+          "A prévia mostra no máximo 1.000 tasks. Outras tasks podem existir na fila e não serão processadas.",
+        columnTask: "Task",
+        columnStatus: "Estado atual",
+        status: {
+          pending: "Pendente",
+          reserved: "Reservada",
+          assigned: "Em atendimento",
+        },
+      },
+      confirm: {
+        title: "Encerrar tasks da fila?",
+        description: (count: number, queue: string, environment: string) =>
+          `No ambiente ${environment}, serão encerradas as ${count} task(s) da fila ${queue} listadas na prévia. Tasks cujo estado ou fila mudou serão ignoradas. Esta ação não pode ser desfeita.`,
+        effects: {
+          waiting: "Tasks aguardando serão canceladas.",
+          assigned:
+            "Tasks em atendimento serão movidas para finalização (wrapping).",
+          both: "Tasks aguardando serão canceladas. Tasks em atendimento serão movidas para finalização (wrapping).",
+        },
+        conversationClose:
+          "O Conversation vinculado a cada task será encerrado. Tasks sem Conversation vinculado serão encerradas sem esse passo.",
+        withMessage:
+          "A mensagem informada será enviada no Conversation vinculado a cada task antes de ela ser encerrada.",
+        withoutMessage: "Nenhuma mensagem será enviada.",
+        action: (count: number) => `Encerrar ${count} task(s)`,
+      },
+      results: {
+        title: "Resultado por task",
+        columnTask: "Task",
+        columnResult: "Resultado",
+        columnMessage: "Mensagem",
+        columnReason: "Detalhe",
+        status: {
+          pending: "Aguardando",
+          success: "Encerrada",
+          skipped: "Ignorada",
+          error: "Erro",
+        },
+        message: {
+          not_requested: "Não solicitada",
+          not_sent: "Não enviada",
+          sent: "Enviada",
+          failed: "Falhou",
+        },
+        reason: {
+          changed: "O estado ou a fila mudou desde a prévia.",
+          missing_conversation: "Sem Conversation vinculado para a mensagem.",
+          message_failed: "Falha ao enviar a mensagem.",
+          conversation_close_failed: "Falha ao encerrar o Conversation.",
+          read_failed: "Falha ao reler a task antes de alterá-la.",
+          close_failed: "Falha ao encerrar a task.",
+        },
+        none: "—",
+      },
+      summary: {
+        prefix: "Concluído:",
+        closed: (count: number) => `${count} task(s) encerrada(s)`,
+        skipped: (count: number) => `${count} ignorada(s)`,
+        errors: (count: number) => `${count} erro(s)`,
+        messages: (count: number) => `${count} mensagem(ns) enviada(s)`,
+      },
+      sheet: {
+        title: {
+          running: "Encerrando tasks…",
+          success: "Operação concluída",
+          partial: "Concluída com pendências",
+          error: "A operação falhou",
+          cancelled: "Operação cancelada",
+        },
+        description: (queue: string, environment: string) =>
+          `Fila: ${queue} · Ambiente: ${environment}`,
+        processing: (current: number, total: number) =>
+          `Processando a task ${current} de ${total}`,
+        lockedHint:
+          "Esta janela não fecha enquanto a operação roda. Use “Cancelar operação” para interromper.",
+        cancel: "Cancelar operação",
+        close: "Fechar",
+        closeIcon: "Fechar painel",
+        outcome: {
+          success: (closed: number) =>
+            `${closed} task(s) encerrada(s) sem pendências.`,
+          partial: (closed: number) =>
+            `${closed} task(s) encerrada(s), mas algumas ficaram pendentes.`,
+          error:
+            "A execução foi interrompida por um erro. Os resultados já recebidos foram mantidos.",
+          cancelled:
+            "Você cancelou a operação. Cancelar interrompe o envio das próximas tasks, mas não desfaz uma alteração já enviada à Twilio. As tasks sem resultado confirmado seguem com estado pendente: confira a fila antes de executar de novo.",
+        },
+        pendingTitle: "Pendências",
+        pending: {
+          notProcessed: (count: number) =>
+            `${count} task(s) sem resultado confirmado. Confira o estado na fila antes de executar de novo.`,
+          errors: (count: number) =>
+            `${count} task(s) com erro. Consulte a coluna Detalhe.`,
+          skipped: (count: number) =>
+            `${count} task(s) ignorada(s) porque o estado ou a fila mudou, ou por falta de Conversation vinculado.`,
+        },
+        logShow: "Ver log",
+        logHide: "Ocultar log",
+        reopen: "Ver resultado da última execução",
+      },
+    },
     workerManagement: {
       title: "Gerenciar Workers",
-      subtitle: "Consulte Workers e gerencie suas skills e plugins do Flex.",
+      subtitle: "Consulte Workers e altere suas skills e plugins do Flex.",
       loading: "Carregando gerenciamento de Workers…",
       workspaceLabel: "Workspace SID",
       workspacePlaceholder: "WSxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
@@ -514,8 +760,6 @@ export const strings = {
         "Consulte um agente para ver o estado atual e alterar suas skills ou configurações do Flex.",
       batchHint:
         "As alterações serão aplicadas a todos os Workers informados. Este modo não consulta detalhes individuais.",
-      workersHint:
-        "Use o SID de cada Worker ou um e-mail igual ao friendlyName. A lista é compartilhada entre skills e plugins; o atributo email não é consultado.",
       refreshing: "Consultando o estado atual do Worker…",
       selectFirst:
         "Consulte um Worker na aba Detalhes antes de alterar suas configurações.",
@@ -550,22 +794,16 @@ export const strings = {
     },
     updateWorkerFeature: {
       title: "Configurar plugins do Flex",
-      subtitle:
-        "Habilite ou desabilite um plugin do Flex para um ou vários Workers.",
+      subtitle: "Ative ou desative um plugin do Flex em um ou mais Workers.",
       workspaceLabel: "Workspace SID",
       workspacePlaceholder: "WSxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
       workersLabel: "Workers",
       workerLabel: (position: number) => `Worker ${position}`,
       addWorker: "Adicionar Worker",
       removeWorker: (position: number) => `Remover Worker ${position}`,
-      workersPlaceholder:
-        "WKxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ou agente@exemplo.com",
-      workersHint:
-        "Use o SID do agente ou um e-mail que seja exatamente o nome amigável (friendlyName) dele. A busca não consulta o atributo email. Para nomes repetidos, use o SID.",
+      workersPlaceholder: "SID (WK…) ou nome amigável exato",
       featureLabel: "Nome do plugin",
-      featurePlaceholder: "dasa_cdc_integration",
-      featureHint:
-        "Comece com uma letra e use apenas letras, números, hífen ou sublinhado (até 100 caracteres).",
+      featurePlaceholder: "Letras, números, - e _ (ex.: dasa_cdc_integration)",
       enabledLabel: "Estado do plugin",
       enabled: "Habilitado (true)",
       disabled: "Desabilitado (false)",
@@ -579,6 +817,13 @@ export const strings = {
         environment: string
       ) =>
         `Definir o plugin ${feature} como ${enabled ? "habilitado" : "desabilitado"} em ${count} Worker(s) do Workspace ${workspace}, no ambiente ${environment}? As alterações já aplicadas não serão desfeitas ao cancelar.`,
+      sheetDescription: (
+        feature: string,
+        enabled: boolean,
+        count: number,
+        environment: string
+      ) =>
+        `Plugin ${feature} ${enabled ? "habilitado" : "desabilitado"} · ${count} worker(s) · Ambiente: ${environment}`,
       invalidInput:
         "Dados inválidos. Confira os Workers, o nome do plugin, o estado e as credenciais. O limite é de 10 Workers por operação.",
       invalidAttributes: "Os atributos existentes têm uma estrutura inválida.",
@@ -598,11 +843,11 @@ export const strings = {
     page: {
       title: "TaskRouter",
       subtitle:
-        "Consulte Tasks e Workers e configure o roteamento de atendimentos.",
+        "Consulte Tasks e Workers, encerre Tasks por fila e gerencie skills e plugins.",
       metadata: {
         title: "Ferramentas para TaskRouter",
         description:
-          "Consulte Tasks e Workers e gerencie skills e plugins do TaskRouter.",
+          "Consulte Tasks e Workers, encerre Tasks por fila e gerencie skills e plugins.",
       },
       intro: {
         badge: "TaskRouter API",
@@ -637,15 +882,14 @@ export const strings = {
       },
       breadcrumb: "Adicionar Skill a Workers",
       title: "Adicionar skill a Workers",
-      subtitle:
-        "Adicione uma skill a vários agentes (Workers) por SID ou nome amigável.",
+      subtitle: "Adicione uma skill a vários Workers por SID ou nome amigável.",
       workspaceSidLabel: "Workspace SID",
       skillLabel: "Nome da skill",
       levelLabel: "Nível",
       levelOptional: "(opcional)",
       workersLabel: "Workers",
       workerLabel: (position: number) => `Worker ${position}`,
-      workerPlaceholder: "WKxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ou nome amigável",
+      workerPlaceholder: "SID (WK…) ou nome amigável exato",
       addWorker: "Adicionar Worker",
       removeWorker: (position: number) => `Remover Worker ${position}`,
       submit: "Atribuir Workers",
@@ -653,6 +897,8 @@ export const strings = {
       confirmDescription: (skill: string, n: number, workspaceSid: string) =>
         `Você está prestes a adicionar a skill "${skill}" a ${n} worker(s) no workspace ${workspaceSid}.`,
       confirmAction: "Atribuir",
+      sheetDescription: (skill: string, n: number, environment: string) =>
+        `Skill ${skill} · ${n} worker(s) · Ambiente: ${environment}`,
       summary: {
         updated: (n: number) => `${n} worker(s) atualizados`,
         skipped: (n: number) => `${n} ignorados`,
@@ -668,11 +914,9 @@ export const strings = {
       breadcrumb: "Detalhes do Worker",
       title: "Detalhes do Worker",
       subtitle:
-        "Consulte atividade, skills e atributos de um agente (Worker) por SID ou nome amigável.",
+        "Veja atividade, skills e atributos de um Worker por SID ou nome amigável.",
       workspaceSidLabel: "Workspace SID",
       identifierLabel: "Worker SID ou nome amigável",
-      identifierHint:
-        "Use o SID (WK + 32 caracteres hexadecimais) ou o nome amigável exato (friendlyName). E-mail só funciona quando é o nome amigável do Worker. Se houver nomes repetidos, use o SID para escolher o agente correto.",
       result: {
         skills: "Skills",
         level: (n: number) => `nível ${n}`,
@@ -683,7 +927,7 @@ export const strings = {
       },
     },
     searchTasks: {
-      openConversation: "Consultar Conversation vinculada",
+      openConversation: "Consultar Conversation vinculado",
       relatedResources: "Continuar investigação",
       log: {
         workspaceNotFound: (workspaceSid: string) =>
@@ -699,21 +943,18 @@ export const strings = {
       breadcrumb: "Consultar Task",
       title: "Consultar Task",
       subtitle:
-        "Consulte detalhes de uma Task por SID ou por número de telefone.",
+        "Consulte uma Task por SID ou pelo número de telefone do contato.",
       metadata: {
         title: "Consultar Task",
         description:
-          "Consulte uma Task por SID ou localize Tasks de voz e WhatsApp pelo número do contato.",
+          "Consulte uma Task por SID ou encontre Tasks de voz e WhatsApp pelo número do contato.",
       },
       workspaceSidLabel: "Workspace SID",
       modeSid: "Por SID",
       modePhone: "Por Telefone",
       taskSidLabel: "Task SID",
-      taskSidHint: "Formato: WT seguido de 32 caracteres hexadecimais",
       taskSidInvalid: "Deve começar com WT e ter 34 caracteres",
       phoneLabel: "Número de telefone",
-      phoneLabelHint:
-        "Aceita +5511999999999, 5511999999999 ou whatsapp:+5511999999999",
       submit: "Buscar",
       result: {
         limitWarning:
@@ -747,11 +988,11 @@ export const strings = {
       deleteAriaLabel: "Excluir contato",
       breadcrumb: "Contatos Salvos",
       title: "Contatos salvos",
-      subtitle: "Associe nomes aos números usados nos formulários.",
+      subtitle: "Dê nomes aos números usados nos formulários.",
       metadata: {
         title: "Contatos Salvos",
         description:
-          "Cadastre nomes e números de telefone para preencher formulários com mais rapidez.",
+          "Salve nomes e números de telefone para preencher formulários mais rápido.",
       },
       addButton: "Novo contato",
       addTitle: "Novo contato",
@@ -785,11 +1026,11 @@ export const strings = {
       deleteAriaLabel: "Excluir valor salvo",
       breadcrumb: "Valores de Autocomplete",
       title: "Valores de autocomplete",
-      subtitle: "Gerencie valores reutilizáveis por campo e ambiente.",
+      subtitle: "Gerencie os valores sugeridos nos campos, por ambiente.",
       metadata: {
         title: "Valores de Autocomplete",
         description:
-          "Gerencie valores salvos por campo e ambiente para reutilização nos formulários.",
+          "Gerencie os valores sugeridos nos campos dos formulários, por ambiente.",
       },
       addButton: "Adicionar",
       valueLabel: "Valor",
@@ -805,11 +1046,10 @@ export const strings = {
   environments: {
     page: {
       title: "Configurações",
-      subtitle: "Gerencie credenciais, contatos e valores reutilizáveis.",
+      subtitle: "Gerencie ambientes, contatos e valores salvos.",
       metadata: {
         title: "Configurações do Switchboard",
-        description:
-          "Gerencie ambientes Twilio, contatos salvos e valores reutilizáveis nos formulários.",
+        description: "Gerencie ambientes Twilio, contatos e valores salvos.",
       },
       intro: {
         badge: "Configurações",
@@ -824,28 +1064,27 @@ export const strings = {
         manage: {
           label: "Ambientes Twilio",
           description:
-            "Cadastre credenciais e escolha qual conta usar nas operações.",
+            "Cadastre credenciais e escolha a conta usada nas operações.",
         },
         contacts: {
           label: "Contatos Salvos",
-          description:
-            "Associe nomes a números para preencher buscas e operações.",
+          description: "Dê nomes aos números usados nos formulários.",
         },
         variables: {
           label: "Valores de Autocomplete",
           description:
-            "Organize valores reutilizáveis por tipo de campo e ambiente.",
+            "Gerencie os valores sugeridos nos campos, por ambiente.",
         },
       },
     },
     manager: {
       breadcrumb: "Ambientes Twilio",
       title: "Ambientes Twilio",
-      subtitle: "Cadastre credenciais e selecione a conta usada nas operações.",
+      subtitle: "Cadastre credenciais e escolha a conta usada nas operações.",
       metadata: {
         title: "Ambientes Twilio",
         description:
-          "Cadastre, teste e selecione credenciais Twilio para cada ambiente.",
+          "Cadastre, teste e selecione as credenciais Twilio de cada ambiente.",
       },
       addButton: "Novo ambiente",
       addTitle: "Novo ambiente",
@@ -869,22 +1108,41 @@ export const strings = {
       accountSidLabel: "Account SID",
       authTokenLabel: "Auth Token",
       selectButton: "Selecionar",
+      selectAriaLabel: (name: string) => `Selecionar ambiente ${name}`,
+      workspaceLabel: "Workspace",
+      workspaceMissing: "Não vinculado. Edite o ambiente para escolher um.",
       editAriaLabel: "Editar ambiente",
       deleteAriaLabel: "Excluir ambiente",
     },
     form: {
+      workspace: {
+        label: "Workspace do TaskRouter",
+        linked: (name: string, sid: string) =>
+          `Workspace vinculado: ${name || sid} (${sid})`,
+        missing:
+          "Nenhum Workspace vinculado. As ferramentas do TaskRouter ficam indisponíveis até você escolher um.",
+        needCredentials:
+          "Preencha o Account SID e o Auth Token para listar os Workspaces da conta.",
+        list: "Listar Workspaces",
+        refresh: "Atualizar Workspaces",
+        loading: "Buscando Workspaces…",
+        placeholder: "Selecione um Workspace",
+        option: (name: string, sid: string) => `${name || sid} · ${sid}`,
+        empty: "Nenhum Workspace encontrado nesta conta.",
+        more: "Carregar mais Workspaces",
+        loadError:
+          "Não foi possível listar os Workspaces. Confira as credenciais e as permissões.",
+        changedAccount:
+          "O Account SID mudou: escolha novamente o Workspace desta conta.",
+      },
       nameLabel: "Nome do ambiente",
       namePlaceholder: "Homologação",
       nameRequired: "Nome obrigatório",
       accountSidLabel: "Account SID",
-      accountSidHint:
-        "Identifica a conta Twilio. Use o Account SID fornecido pela equipe técnica: AC seguido de 32 caracteres hexadecimais.",
       accountSidRequired: "Account SID obrigatório",
       accountSidInvalid: "Deve começar com AC e ter 34 caracteres",
       authTokenLabel: "Auth Token",
-      authTokenPlaceholder: "32 caracteres",
-      authTokenHint:
-        "Credencial secreta da conta, com 32 caracteres. Solicite à equipe técnica e não compartilhe em mensagens ou capturas de tela.",
+      authTokenPlaceholder: "Auth Token (32 caracteres)",
       authTokenRequired: "Auth Token obrigatório",
       authTokenInvalid: "Deve ter exatamente 32 caracteres",
       showTokenAriaLabel: "Revelar token",
@@ -900,12 +1158,11 @@ export const strings = {
   numbers: {
     page: {
       title: "Números",
-      subtitle:
-        "Confira as configurações de mensageria dos números de WhatsApp.",
+      subtitle: "Liste os Senders do WhatsApp e veja o serviço de cada número.",
       metadata: {
         title: "Números WhatsApp da Conta",
         description:
-          "Liste os números WhatsApp da conta e confira configurações e classificações estimadas de mensageria.",
+          "Liste os Senders do WhatsApp da conta e veja o serviço de cada número.",
       },
       intro: {
         badge: "Numbers API",
@@ -918,18 +1175,18 @@ export const strings = {
       },
     },
     list: {
-      breadcrumb: "Classificar Senders",
-      title: "Classificar WhatsApp Senders",
+      breadcrumb: "Listar Senders do WhatsApp",
+      title: "Listar Senders do WhatsApp",
       subtitle:
-        "Liste os remetentes de WhatsApp (Senders) e confira as configurações de mensageria encontradas.",
+        "Liste os Senders do WhatsApp e veja o serviço de cada número. O serviço Programmable Chat é apenas uma estimativa.",
       classificationHint:
         "Conversations indica uma configuração de endereço encontrada. Programmable Chat é uma classificação estimada para os demais números e não comprova a origem do serviço.",
       metadata: {
-        title: "Classificar WhatsApp Senders",
+        title: "Listar Senders do WhatsApp",
         description:
-          "Liste, filtre e exporte WhatsApp Senders com configurações de Conversations ou classificação estimada de Programmable Chat.",
+          "Liste, filtre e exporte os Senders do WhatsApp, com serviço Conversations ou Programmable Chat (estimado).",
       },
-      submit: "Listar Senders",
+      submit: "Listar Senders do WhatsApp",
       partialWarning:
         "Uma das fontes da Twilio não respondeu. Os resultados exibidos são parciais.",
       truncatedWarning:

@@ -112,6 +112,31 @@ for (const [name] of clients) {
     assert.equal(invalidDone.state.status, "error")
   })
 
+  test(`${name}: rejeita frames auxiliares, linhas extras e resíduos após o final`, async () => {
+    const event = frame({ level: "info", message: "parcial" })
+    for (const unexpected of [
+      ": heartbeat\n\n",
+      "id: 1\r\n\r\n",
+      "\n\n",
+      event.replace("data: ", "data:"),
+      event.replace("\n\n", "\nevent: progress\n\n"),
+      'data: {"level":"info",\ndata: "message":"parcial"}\n\n',
+    ]) {
+      for (const chunks of [[unexpected, frame(final)], [frame(final), unexpected]]) {
+        const result = await run({ chunks })
+        assert.equal(result.state.status, "error")
+        assert.equal(result.state.history.length, 0)
+        assert.equal(result.state.logs.some((log) => log.message === "fim"), false)
+        assert.equal(result.trace.filter(([type]) => type === "cancel").length, 1)
+      }
+    }
+    for (const suffix of [" ", "\r\n", Uint8Array.of(0xf0)]) {
+      const result = await run({ chunks: [frame(final), suffix] })
+      assert.equal(result.state.status, "error")
+      assert.equal(result.state.history.length, 0)
+    }
+  })
+
   test(`${name}: falhas HTTP, de rede e cancelamento permanecem distintos`, async () => {
     for (const options of [
       { chunks: [new Error("network")] },

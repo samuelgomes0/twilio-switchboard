@@ -102,7 +102,6 @@ export function ConversationMessages({
                 id="message-author-filter"
                 value={authorFilter}
                 onChange={(event) => setAuthorFilter(event.target.value)}
-                className="w-full"
               >
                 <option value="">
                   {strings.conversations.history.filters.allAuthors}
@@ -157,7 +156,7 @@ export function ConversationMessages({
         <ol
           aria-label={strings.conversations.history.result.messagesHeading}
           tabIndex={0}
-          className="max-h-[600px] space-y-3 overflow-y-auto rounded-xl bg-muted/30 p-3 focus-visible:outline-2 focus-visible:outline-ring sm:p-4"
+          className="max-h-[600px] space-y-3 overflow-y-auto rounded-lg bg-muted/30 p-3 focus-visible:outline-2 focus-visible:outline-ring sm:p-4"
         >
           {filteredMessages.map((message) => (
             <ConversationMessageBubble

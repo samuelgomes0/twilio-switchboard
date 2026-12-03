@@ -110,6 +110,7 @@ export function clientHarness(name, options = {}) {
     setHistory: setter("history"),
     setSummary: setter("summary"),
     setProgress: setter("progress"),
+    setSheetOpen() {},
     addLog(level, message) {
       if (options.throwLog === message) throw new Error("callback failure")
       setter("logs")([...state.logs, { level, message }])

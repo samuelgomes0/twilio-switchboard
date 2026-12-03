@@ -1,8 +1,7 @@
-import { ActionButton } from "@/components/action-button"
-import type { ReactNode } from "react"
-
+import { Button } from "@/components/ui/button"
 import { strings } from "@/lib/strings"
-import { cn } from "@/lib/utils"
+import { ChevronRight, Clock, RotateCcw } from "lucide-react"
+import { Children, type ReactNode } from "react"
 
 export function RecentHistory({
   children,
@@ -11,50 +10,81 @@ export function RecentHistory({
   children: ReactNode
   onClear: () => void
 }) {
+  const s = strings.common.recentHistory
   return (
-    <section
-      className="history-section space-y-2"
-      aria-label={strings.common.recentHistory.title}
-    >
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-medium">
-          {strings.common.recentHistory.title}
+    <section className="lookup-panel" aria-label={s.title}>
+      <div className="lookup-panel-header">
+        <h2 className="section-heading">
+          {s.title}
+          <span className="history-count">{Children.count(children)}</span>
         </h2>
-        <ActionButton action="clear" type="button" onClick={onClear}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          data-action="clear"
+          onClick={onClear}
+        >
+          <RotateCcw aria-hidden="true" className="size-3.5" />
           {strings.common.clear}
-        </ActionButton>
+        </Button>
       </div>
-      <ul className="space-y-1">{children}</ul>
+      <div className="lookup-box">
+        <div className="lookup-columns" aria-hidden="true">
+          <span />
+          <span>{s.queryColumn}</span>
+          <span>{s.dateColumn}</span>
+          <span />
+        </div>
+        <ul className="lookup-rows">{children}</ul>
+      </div>
     </section>
   )
 }
 
 export function RecentHistoryItem({
-  children,
-  className,
+  title,
+  detail,
+  date,
   onSelect,
   ariaLabel,
 }: {
-  children: ReactNode
-  className?: string
+  /** Valor consultado (SID, telefone); exibido em fonte mono. */
+  title: ReactNode
+  /** Contexto da consulta (estado, contagem, fila). */
+  detail?: ReactNode
+  date: string
   onSelect?: () => void
   ariaLabel?: string
 }) {
-  const contentClassName = "history-item rounded-md"
-
+  const content = (
+    <>
+      <Clock aria-hidden="true" className="lookup-row-icon" />
+      <span className="lookup-main">
+        <span className="lookup-sid">{title}</span>
+        {detail && <span className="lookup-detail">{detail}</span>}
+      </span>
+      <span className="lookup-date">{date}</span>
+      {onSelect ? (
+        <ChevronRight aria-hidden="true" className="lookup-row-open" />
+      ) : (
+        <span />
+      )}
+    </>
+  )
   return (
-    <li className={cn(!onSelect && contentClassName, className)}>
+    <li>
       {onSelect ? (
         <button
           type="button"
-          onClick={onSelect}
+          className="lookup-row"
           aria-label={ariaLabel}
-          className={contentClassName}
+          onClick={onSelect}
         >
-          {children}
+          {content}
         </button>
       ) : (
-        children
+        <div className="lookup-row">{content}</div>
       )}
     </li>
   )

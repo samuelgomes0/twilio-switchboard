@@ -1,17 +1,14 @@
 "use client"
-import { OperationForm } from "@/components/operation-form"
-
 import { PageHeader } from "@/components/page-header"
 
-import { ActionButton } from "@/components/action-button"
-
+import { LookupForm } from "@/components/lookup-form"
 import { NoEnvironmentSelected } from "@/components/no-environment-selected"
 import { RecentHistory, RecentHistoryItem } from "@/components/recent-history"
+import { ResultReopenBar, ResultSheet } from "@/components/result-sheet"
 import { StoredInput } from "@/components/stored-input"
-import { Search } from "lucide-react"
 import * as React from "react"
 
-import { Label } from "@/components/ui/label"
+import { Button } from "@/components/ui/button"
 import { useEnvironment } from "@/features/environments/context"
 import type { TwilioEnvironment } from "@/features/environments/storage"
 import { STORED_KEYS } from "@/lib/stored-keys"
@@ -42,6 +39,7 @@ function EnvironmentConversationForm({
       ? { sid: normalizedInitialSid, tab: initialTab, revision: 0 }
       : null
   )
+  const [sheetOpen, setSheetOpen] = React.useState(!!query)
   const { history, remember, clearHistory } = useConversationHistory(
     environment.id
   )
@@ -50,6 +48,7 @@ function EnvironmentConversationForm({
     event.preventDefault()
     if (!valid) return
     const submittedSid = sid.trim()
+    setSheetOpen(true)
     setQuery((previous) => ({
       sid: submittedSid,
       tab: initialTab,
@@ -60,6 +59,7 @@ function EnvironmentConversationForm({
 
   function repeatSearch(historySid: string) {
     setSid(historySid)
+    setSheetOpen(true)
     setQuery((previous) => ({
       sid: historySid,
       tab: initialTab,
@@ -70,77 +70,74 @@ function EnvironmentConversationForm({
 
   return (
     <>
-      <OperationForm
+      <LookupForm
         onSubmit={searchConversation}
-        bodyClassName="space-y-6"
-        actions={
-          <>
-            <ActionButton action="search" type="submit" disabled={!valid}>
-              <Search aria-hidden="true" className="size-3.5" />
-              {strings.common.search}
-            </ActionButton>
-          </>
+        label={strings.conversations.history.sidLabel}
+        htmlFor="conversation-sid"
+        submit={
+          <Button type="submit" data-action="search" disabled={!valid}>
+            {strings.common.search}
+          </Button>
+        }
+        hint={
+          sid.trim() &&
+          !valid && (
+            <p
+              id="conversation-sid-feedback"
+              className="helper-text text-destructive"
+            >
+              {strings.conversations.history.sidInvalid}
+            </p>
+          )
         }
       >
-        <div className="space-y-2">
-          <Label htmlFor="conversation-sid">
-            {strings.conversations.history.sidLabel}
-          </Label>
-
-          <StoredInput
-            id="conversation-sid"
-            className="search-control"
-            aria-describedby="conversation-sid-feedback"
-            aria-invalid={!!sid.trim() && !valid}
-            storageKey={STORED_KEYS.conversationSids}
-            environmentId={environment.id}
-            value={sid}
-            onChange={setSid}
-            placeholder={strings.conversations.history.sidPlaceholder}
-            containerClassName="w-full min-w-0 flex-1"
-          />
-
-          <p
-            id="conversation-sid-feedback"
-            className={
-              sid.trim() && !valid
-                ? "text-xs text-destructive"
-                : "text-xs text-muted-foreground"
-            }
-          >
-            {sid.trim() && !valid
-              ? strings.conversations.history.sidInvalid
-              : strings.conversations.history.sidHint}
-          </p>
-        </div>
-      </OperationForm>
-      {query && (
-        <ConversationResult
-          key={`${query.sid}:${query.revision}`}
-          sid={query.sid}
-          environment={environment}
-          initialTab={query.tab}
-          refresh={(tab) =>
-            setQuery({ ...query, tab, revision: query.revision + 1 })
+        <StoredInput
+          id="conversation-sid"
+          aria-describedby={
+            sid.trim() && !valid ? "conversation-sid-feedback" : undefined
           }
+          aria-invalid={!!sid.trim() && !valid}
+          storageKey={STORED_KEYS.conversationSids}
+          environmentId={environment.id}
+          value={sid}
+          onChange={setSid}
+          placeholder={strings.conversations.history.sidPlaceholder}
+          containerClassName="min-w-0 flex-1"
         />
+      </LookupForm>
+      {query && (
+        <>
+          <ResultReopenBar
+            visible={!sheetOpen}
+            onReopen={() => setSheetOpen(true)}
+          />
+          <ResultSheet
+            open={sheetOpen}
+            onOpenChange={setSheetOpen}
+            description={query.sid}
+          >
+            <ConversationResult
+              key={`${query.sid}:${query.revision}`}
+              sid={query.sid}
+              environment={environment}
+              initialTab={query.tab}
+              refresh={(tab) =>
+                setQuery({ ...query, tab, revision: query.revision + 1 })
+              }
+            />
+          </ResultSheet>
+        </>
       )}
       {history.length > 0 && (
         <RecentHistory onClear={clearHistory}>
           {history.map((entry) => (
             <RecentHistoryItem
               key={entry.sid}
+              title={entry.sid}
+              date={new Date(entry.timestamp).toLocaleString("pt-BR")}
               onSelect={() => repeatSearch(entry.sid)}
               ariaLabel={strings.common.recentHistory.reuse}
-            >
-              <span className="text-muted-foreground tabular-nums">
-                {new Date(entry.timestamp).toLocaleString("pt-BR")}
-              </span>
-              {" — "}
-              <span className="font-mono text-xs font-semibold break-all text-foreground">
-                {entry.sid}
-              </span>
-            </RecentHistoryItem>
+            />
           ))}
         </RecentHistory>
       )}
@@ -156,10 +153,7 @@ export function ConversationForm(props: ConversationFormProps) {
   const labels = strings.conversations.consult
   return (
     <div className="workspace-page">
-      <PageHeader
-        title={labels.title}
-        description={labels.subtitle}
-      />
+      <PageHeader title={labels.title} description={labels.subtitle} />
       {contextMismatch && activeEnvironment && (
         <p role="status" className="mb-5 text-sm text-muted-foreground">
           {strings.common.contextEnvironmentMismatch}

@@ -1,46 +1,53 @@
 import {
   STORAGE_ERROR_EVENT,
-  readStorageJson,
+  readStorageJsonResult,
   readStorageValue,
   removeStorageValue,
   writeStorageJson,
   writeStorageValue,
 } from "@/lib/browser-storage"
+import { isWorkspaceSummary } from "@/features/taskrouter/lib/workspace-storage"
+import type { WorkspaceSummary } from "@/features/taskrouter/types"
+import { isRecord } from "@/lib/request-validation"
 
 export interface TwilioEnvironment {
   id: string
   name: string
   accountSid: string
   authToken: string
+  workspace?: WorkspaceSummary | null
 }
 
 const ENVIRONMENTS_KEY = "twilio-environments"
 const ACTIVE_ENV_KEY = "twilio-active-env"
 
-export function getEnvironments(): TwilioEnvironment[] {
-  return readStorageJson(
-    ENVIRONMENTS_KEY,
-    (value): value is TwilioEnvironment[] =>
-      Array.isArray(value) &&
-      value.every(
-        (environment) =>
-          typeof environment === "object" &&
-          environment !== null &&
-          typeof environment.id === "string" &&
-          environment.id.length > 0 &&
-          typeof environment.name === "string" &&
-          environment.name.trim().length > 0 &&
-          typeof environment.accountSid === "string" &&
-          /^AC[0-9a-f]{32}$/i.test(environment.accountSid) &&
-          typeof environment.authToken === "string" &&
-          environment.authToken.length > 0
-      ),
-    []
+function isEnvironmentCollection(value: unknown): value is TwilioEnvironment[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (environment: unknown) =>
+        isRecord(environment) &&
+        typeof environment.id === "string" &&
+        environment.id.length > 0 &&
+        typeof environment.name === "string" &&
+        environment.name.trim().length > 0 &&
+        typeof environment.accountSid === "string" &&
+        /^AC[0-9a-f]{32}$/i.test(environment.accountSid) &&
+        typeof environment.authToken === "string" &&
+        environment.authToken.length > 0 &&
+        (environment.workspace == null ||
+          isWorkspaceSummary(environment.workspace))
+    )
   )
 }
 
-export function saveEnvironments(envs: TwilioEnvironment[]): boolean {
-  return writeStorageJson(ENVIRONMENTS_KEY, envs)
+function readEnvironments() {
+  return readStorageJsonResult(ENVIRONMENTS_KEY, isEnvironmentCollection)
+}
+
+export function getEnvironments(): TwilioEnvironment[] {
+  const result = readEnvironments()
+  return result.status === "found" ? result.value : []
 }
 
 export function getActiveEnvironmentId(): string | null {
@@ -78,8 +85,15 @@ export async function mutateEnvironments(
   change: (current: TwilioEnvironment[]) => TwilioEnvironment[] | null
 ): Promise<boolean> {
   const commit = () => {
-    const updated = change(getEnvironments())
-    if (!updated || !saveEnvironments(updated)) return false
+    const result = readEnvironments()
+    if (result.status === "error") return false
+    const updated = change(result.status === "found" ? result.value : [])
+    if (
+      !updated ||
+      !isEnvironmentCollection(updated) ||
+      !writeStorageJson(ENVIRONMENTS_KEY, updated)
+    )
+      return false
     window.dispatchEvent(new CustomEvent(ENVIRONMENTS_CHANGED_EVENT))
     return true
   }

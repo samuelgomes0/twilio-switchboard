@@ -10,7 +10,7 @@ export function MaskedToken({ token }: { token: string }) {
   const [visible, setVisible] = React.useState(false)
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5">
-      <span className="min-w-0 font-mono text-xs break-all">
+      <span className="min-w-0 font-mono text-[0.8125rem] break-all">
         {visible ? token : "••••••••••••••••"}
       </span>
       <Button

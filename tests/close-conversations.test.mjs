@@ -30,7 +30,10 @@ function mockClient(conversations = []) {
       searches.push(options)
       return conversations
     } },
-    conversations: sid => ({ update: async body => { writes.push({ sid, body }); return {} } }),
+    conversations: sid => ({
+      fetch: async () => ({ state: "active" }),
+      update: async body => { writes.push({ sid, body }); return {} },
+    }),
   } } }
   return { client, searches, writes }
 }
@@ -93,6 +96,9 @@ test("close: SDK pagination finds an active conversation after the first 1,000 m
     }
     const pageIndex = reads.length
     reads.push(options)
+    if (options.uri.endsWith(`/Conversations/${activeSid}`)) {
+      return { statusCode: 200, body: { sid: activeSid, state: "active" }, headers: {} }
+    }
     const last = pageIndex === 20
     return { statusCode: 200, headers: {}, body: {
       conversations: last
@@ -106,7 +112,8 @@ test("close: SDK pagination finds an active conversation after the first 1,000 m
   }
   const { POST } = setup(client)
   const events = eventsFrom(await (await POST(request({ participants: ["11999999999"], ...credentials }))).text())
-  assert.equal(reads.length, 21)
+  assert.equal(reads.length, 22)
+  assert.ok(reads.at(-1).uri.endsWith(`/Conversations/${activeSid}`))
   assert.equal(reads[0].params.Address, address)
   assert.equal(reads[0].params.PageSize, 50)
   assert.equal(writes.length, 1)
@@ -126,6 +133,59 @@ test("close: empty results finish without writes", async () => {
   assert.equal(events.at(-1).totalClosed, 0)
   assert.equal(events.at(-1).totalErrors, 0)
   assert.equal(events.at(-1).done, true)
+})
+
+test("legacy close: rechecks each target in order and preserves partial totals", async () => {
+  const sids = ["CH-first", "CH-inactive", "CH-failed", "CH-last"]
+  const { client } = mockClient(sids.map(conversationSid => ({
+    conversationSid, conversationState: "active",
+  })))
+  const calls = []
+  client.conversations.v1.conversations = sid => ({
+    fetch: async () => {
+      calls.push(["fetch", sid])
+      if (sid === "CH-failed") throw new Error(credentials.authToken)
+      return { state: sid === "CH-inactive" ? "inactive" : "active" }
+    },
+    update: async () => { calls.push(["update", sid]) },
+  })
+
+  const { POST } = setup(client)
+  const text = await (await POST(request({ participants: [address], ...credentials }))).text()
+  const events = eventsFrom(text)
+  assert.deepEqual(calls, [
+    ["fetch", "CH-first"], ["update", "CH-first"],
+    ["fetch", "CH-inactive"], ["fetch", "CH-failed"],
+    ["fetch", "CH-last"], ["update", "CH-last"],
+  ])
+  assert.equal(text.includes(credentials.authToken), false)
+  assert.equal(events.filter(event => event.done).length, 1)
+  assert.equal(events.at(-1).level, "warning")
+  assert.equal(events.at(-1).totalClosed, 2)
+  assert.equal(events.at(-1).totalErrors, 1)
+})
+
+test("legacy close: cancellation during revalidation stops further reads and writes", async () => {
+  const { client, writes } = mockClient(["CH-first", "CH-next"].map(conversationSid => ({
+    conversationSid, conversationState: "active",
+  })))
+  const controller = new AbortController()
+  const reads = []
+  client.conversations.v1.conversations = sid => ({
+    fetch: async () => {
+      reads.push(sid)
+      controller.abort()
+      return { state: "active" }
+    },
+    update: async () => { writes.push(sid) },
+  })
+  const { closeConversations } = createLoader()("features/conversations/lib/close.ts")
+  await assert.rejects(
+    closeConversations([address], client, () => {}, controller.signal),
+    { name: "AbortError" }
+  )
+  assert.deepEqual(reads, ["CH-first"])
+  assert.deepEqual(writes, [])
 })
 
 test("close: failed searches are reported as errors rather than no matches", async () => {

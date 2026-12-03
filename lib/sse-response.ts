@@ -9,6 +9,7 @@ export function createSseResponse(
   run: (emit: SseEmitter, signal: AbortSignal) => Promise<void>
 ): Response {
   const abortController = new AbortController()
+  let bodyCancelled = false
   const abort = () => abortController.abort()
   request.signal.addEventListener("abort", abort, { once: true })
   if (request.signal.aborted) abort()
@@ -34,10 +35,11 @@ export function createSseResponse(
         )
       } finally {
         request.signal.removeEventListener("abort", abort)
-        if (!abortController.signal.aborted) controller.close()
+        if (!bodyCancelled) controller.close()
       }
     },
     cancel() {
+      bodyCancelled = true
       abort()
     },
   })

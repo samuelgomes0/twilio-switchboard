@@ -16,13 +16,11 @@ import type { WorkerData } from "@/features/taskrouter/types"
 import { MAX_ITEMS } from "@/lib/constants"
 import { STORED_KEYS } from "@/lib/stored-keys"
 import { strings } from "@/lib/strings"
-import { cn } from "@/lib/utils"
 import { AssignWorkersForm } from "./assign-workers-form"
 import { FetchWorkerForm } from "./fetch-worker-form"
 import { UpdateWorkerFeatureForm } from "./update-worker-feature-form"
 import { WorkerCurrentConfiguration } from "./worker-current-configuration"
 import { useWorkspaceSid } from "./workspace-context"
-import { WorkspaceInput } from "./workspace-input"
 import {
   WorkerManagementProvider,
   type WorkerManagementTab,
@@ -44,14 +42,14 @@ export function WorkerManagementForm({
   const [tab, setTab] = React.useState<WorkerManagementTab>(
     mode === "batch" && initialTab === "details" ? "skills" : initialTab
   )
-  const [workspaceSid, updateWorkspaceSid] = useWorkspaceSid()
+  const workspaceSid = useWorkspaceSid()
   const [identifier, updateIdentifier] = useOperationDraft(
     "",
-    `${activeEnvironment?.id}:worker:identifier`
+    `${activeEnvironment?.id}:${workspaceSid}:worker:identifier`
   )
   const [batchWorkers, setBatchWorkers] = useOperationDraft<string[]>(
     [""],
-    `${activeEnvironment?.id}:worker:batch`
+    `${activeEnvironment?.id}:${workspaceSid}:worker:batch`
   )
   const [snapshot, setSnapshot] = React.useState<{
     worker: WorkerData
@@ -80,11 +78,9 @@ export function WorkerManagementForm({
         ? [selectedWorker.sid]
         : []
       : batchWorkers
-  const canWrite = mode === "batch" || (!!selectedWorker && !workerLoading)
+  const canWrite =
+    !!workspaceSid && (mode === "batch" || (!!selectedWorker && !workerLoading))
 
-  function setWorkspaceSid(value: string) {
-    if (!operationRef.current) updateWorkspaceSid(value)
-  }
   function setIdentifier(value: string) {
     if (!operationRef.current) updateIdentifier(value)
   }
@@ -180,8 +176,6 @@ export function WorkerManagementForm({
         refreshRevision,
         runningTab,
         acquireOperation,
-        workspaceSid,
-        setWorkspaceSid,
         workers,
         setWorkers,
         openWorkerAction(nextTab, sid) {
@@ -196,22 +190,11 @@ export function WorkerManagementForm({
           description={labels.subtitle}
           badge={activeTab !== "details" && <WarningBadge />}
         />
-        <div
-          role="group"
-          aria-label={labels.modeLabel}
-          className="mb-4 flex rounded-lg border border-border bg-muted/40 p-0.5"
-        >
+        <div role="group" aria-label={labels.modeLabel} className="segmented">
           {(["individual", "batch"] as const).map((value) => (
             <button
               key={value}
               type="button"
-              className={cn(
-                "focus-visible:outline-2 focus-visible:outline-ring",
-                "flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-all disabled:cursor-not-allowed disabled:opacity-50",
-                mode === value
-                  ? "bg-background text-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
               aria-pressed={mode === value}
               disabled={!!runningTab}
               onClick={() => setMode(value)}
@@ -220,7 +203,7 @@ export function WorkerManagementForm({
             </button>
           ))}
         </div>
-        <p className="mb-5 text-sm text-muted-foreground">
+        <p className="helper-text mb-6 text-muted-foreground">
           {mode === "individual" ? labels.individualHint : labels.batchHint}
         </p>
         {runningTab && (
@@ -245,45 +228,11 @@ export function WorkerManagementForm({
             </div>
           </div>
         )}
-        <fieldset
-          disabled={!!runningTab}
-          className="worker-context mb-6 space-y-2"
-        >
-          <Label htmlFor="worker-management-workspace">
-            {labels.workspaceLabel}
-          </Label>
-          <WorkspaceInput
-            id="worker-management-workspace"
-            aria-describedby="worker-management-workspace-hint"
-            storageKey={STORED_KEYS.workspaceSids}
-            environmentId={activeEnvironment?.id}
-            value={workspaceSid}
-            onChange={setWorkspaceSid}
-            disabled={!!runningTab}
-            placeholder={labels.workspacePlaceholder}
-          />
-          <p
-            id="worker-management-workspace-hint"
-            className="text-xs text-muted-foreground"
-          >
-            {strings.common.workspaceSidHint}
-          </p>
-        </fieldset>
         {mode === "batch" && (
-          <fieldset
-            disabled={!!runningTab}
-            className="mb-6 min-w-0 space-y-3"
-            aria-describedby="shared-workers-hint"
-          >
+          <fieldset disabled={!!runningTab} className="mb-6 min-w-0 space-y-3">
             <legend className="mb-2 text-sm font-medium">
               {strings.taskrouter.assignWorkers.workersLabel}
             </legend>
-            <p
-              id="shared-workers-hint"
-              className="text-xs text-muted-foreground"
-            >
-              {labels.workersHint}
-            </p>
             {batchWorkers.map((worker, index) => (
               <div key={index} className="flex items-center gap-2">
                 <Label htmlFor={`shared-worker-${index}`} className="sr-only">

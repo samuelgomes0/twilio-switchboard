@@ -2,6 +2,7 @@
 import { useBrowserState } from "@/components/use-browser-state"
 
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { strings } from "@/lib/strings"
 
 import { navigateSuggestions } from "@/components/suggestion-keyboard"
@@ -109,7 +110,7 @@ export function ContactInput({
           {prefix}
         </span>
       )}
-      <input
+      <Input
         id={id}
         aria-labelledby={ariaLabelledBy}
         aria-describedby={ariaDescribedBy}
@@ -184,7 +185,7 @@ export function ContactInput({
                 {strings.contacts.form.nameLabel}
               </Label>
               <div className="flex gap-1.5">
-                <input
+                <Input
                   id={nameInputId}
                   ref={saveInputRef}
                   type="text"
@@ -201,7 +202,7 @@ export function ContactInput({
                     }
                   }}
                   placeholder={strings.contacts.input.namePlaceholder}
-                  className="h-7 flex-1 rounded border border-input bg-transparent px-2 text-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+                  className="flex-1"
                 />
                 <Button
                   size="icon-xs"

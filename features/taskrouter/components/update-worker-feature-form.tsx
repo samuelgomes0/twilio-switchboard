@@ -1,12 +1,11 @@
 "use client"
 
 import {
-  OperationResults,
-  OperationRecovery,
-} from "@/components/operation-review"
+  OperationReopenBar,
+  OperationSheet,
+} from "@/components/operation-sheet"
 import { readWorkerConfiguration } from "@/features/taskrouter/lib/worker-configuration"
 import { useWorkspaceSid } from "./workspace-context"
-import { WorkspaceInput } from "./workspace-input"
 import {
   useOperationDraft,
   useUnsavedChanges,
@@ -20,9 +19,9 @@ import { ActionBar } from "@/components/action-bar"
 
 import { ActionButton } from "@/components/action-button"
 
-import { LogOutput } from "@/components/log-output"
 import { NoEnvironmentSelected } from "@/components/no-environment-selected"
 import { WarningBadge } from "@/components/warning-badge"
+import { WriteNotice } from "@/components/write-notice"
 import { Loader2, Play } from "lucide-react"
 import * as React from "react"
 
@@ -40,7 +39,6 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useEnvironment } from "@/features/environments/context"
 import { MAX_ITEMS } from "@/lib/constants"
-import { STORED_KEYS } from "@/lib/stored-keys"
 import { strings } from "@/lib/strings"
 import { useUpdateWorkerFeature } from "./use-update-worker-feature"
 import { useWorkerManagement } from "./worker-management-context"
@@ -49,21 +47,20 @@ export function UpdateWorkerFeatureForm() {
   const management = useWorkerManagement()
   const messages = strings.taskrouter.updateWorkerFeature
   const { activeEnvironment } = useEnvironment()
-  const [localWorkspaceSid, setLocalWorkspaceSid] = useWorkspaceSid()
-  const workspaceSid = management?.workspaceSid ?? localWorkspaceSid
-  const setWorkspaceSid = management?.setWorkspaceSid ?? setLocalWorkspaceSid
+  const workspaceSid = useWorkspaceSid()
   const [localWorkers, setLocalWorkers] = React.useState<string[]>([""])
   const workers = management?.workers ?? localWorkers
   const setWorkers = management?.setWorkers ?? setLocalWorkers
   const [feature, setFeature] = useOperationDraft(
     "",
-    `${activeEnvironment?.id}:worker:feature`
+    `${activeEnvironment?.id}:${workspaceSid}:worker:feature`
   )
   const [enabled, setEnabled] = useOperationDraft(
     true,
-    `${activeEnvironment?.id}:worker:enabled`
+    `${activeEnvironment?.id}:${workspaceSid}:worker:enabled`
   )
   const [confirmOpen, setConfirmOpen] = React.useState(false)
+  const [sheetOpen, setSheetOpen] = React.useState(false)
   const { logs, results, status, run, cancel } = useUpdateWorkerFeature()
   const workerIdentifiers = [
     ...new Set(workers.map((sid) => sid.trim()).filter(Boolean)),
@@ -105,6 +102,7 @@ export function UpdateWorkerFeatureForm() {
             setConfirmOpen(true)
         }}
         bodyClassName="space-y-6"
+        notice={<WriteNotice />}
         actions={
           <>
             <ActionButton
@@ -144,35 +142,10 @@ export function UpdateWorkerFeatureForm() {
       >
         <fieldset disabled={running} className="space-y-5">
           {!management && (
-            <div data-worker-workspace-field className="space-y-2">
-              <Label htmlFor="feature-workspace">
-                {messages.workspaceLabel}
-              </Label>
-              <WorkspaceInput
-                id="feature-workspace"
-                storageKey={STORED_KEYS.workspaceSids}
-                environmentId={activeEnvironment?.id}
-                value={workspaceSid}
-                onChange={setWorkspaceSid}
-                disabled={running}
-                placeholder={messages.workspacePlaceholder}
-              />
-            </div>
-          )}
-          {!management && (
-            <fieldset
-              className="space-y-2"
-              aria-describedby="feature-workers-hint"
-            >
+            <fieldset className="space-y-2">
               <legend className="mb-2 text-sm font-medium">
                 {messages.workersLabel}
               </legend>
-              <p
-                id="feature-workers-hint"
-                className="text-xs text-muted-foreground"
-              >
-                {messages.workersHint}
-              </p>
               <>
                 <div className="min-w-0 flex-1 space-y-2">
                   {workers.map((worker, index) => (
@@ -240,16 +213,12 @@ export function UpdateWorkerFeatureForm() {
               list="worker-feature-names"
               placeholder={messages.featurePlaceholder}
               maxLength={100}
-              aria-describedby="feature-name-hint"
             />
             <datalist id="worker-feature-names">
               {configuredFeatures.map((item) => (
                 <option key={item.name} value={item.name} />
               ))}
             </datalist>
-            <p id="feature-name-hint" className="text-xs text-muted-foreground">
-              {messages.featureHint}
-            </p>
           </div>
         </fieldset>
         <div className="space-y-2">
@@ -261,7 +230,6 @@ export function UpdateWorkerFeatureForm() {
               id="feature-enabled"
               value={String(enabled)}
               onChange={(event) => setEnabled(event.target.value === "true")}
-              className="w-full rounded-md border border-input bg-surface-subtle px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring"
             >
               <option value="true">{messages.enabled}</option>
               <option value="false">{messages.disabled}</option>
@@ -307,6 +275,7 @@ export function UpdateWorkerFeatureForm() {
                   cancel
                 )
                 if (management && !releaseOperation) return
+                setSheetOpen(true)
                 void run({
                   workspaceSid: workspaceSid.trim(),
                   workerSids: workerIdentifiers,
@@ -322,23 +291,25 @@ export function UpdateWorkerFeatureForm() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialogRoot>
-      <OperationResults results={results ?? []} />
-      <OperationRecovery
-        status={
-          status === "done" &&
-          results?.some((result) => result.status !== "success")
-            ? "error"
-            : status
-        }
+      <OperationReopenBar
+        status={status}
+        results={results ?? []}
+        onReopen={() => setSheetOpen(true)}
       />
-      {logs.length > 0 && (
-        <section className="mt-5 space-y-2">
-          <p className="text-xs font-medium tracking-normal text-muted-foreground">
-            {strings.common.logOfOperations}
-          </p>
-          <LogOutput entries={logs} />
-        </section>
-      )}
+      <OperationSheet
+        open={sheetOpen}
+        onOpenChange={setSheetOpen}
+        status={status}
+        description={messages.sheetDescription(
+          feature.trim(),
+          enabled,
+          workerIdentifiers.length,
+          activeEnvironment?.name ?? ""
+        )}
+        results={results ?? []}
+        logs={logs}
+        onCancel={cancel}
+      />
     </div>
   )
 }
