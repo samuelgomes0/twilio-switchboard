@@ -1,13 +1,17 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
+import type { CloseConversationResult } from "@/features/conversations/types"
 import type { TwilioEnvironment } from "@/features/environments/storage"
+import { invalidateCache } from "@/lib/session-cache"
 import { strings } from "@/lib/strings"
 import dynamic from "next/dynamic"
 import { Tabs } from "radix-ui"
 import * as React from "react"
-import { ConversationDetails } from "./conversation-details"
-import { ConversationParticipants } from "./conversation-participants"
+import {
+  ConversationAttributes,
+  ConversationSummary,
+} from "./conversation-details"
 import {
   ConversationDetailsSkeleton,
   ConversationMessagesSkeleton,
@@ -53,11 +57,14 @@ export function ConversationResult({
   environment,
   initialTab,
   refresh,
+  onConversationUpdated,
 }: {
   sid: string
   environment: TwilioEnvironment
   initialTab: "details" | "messages"
   refresh: (tab: "details" | "messages") => void
+  // Lets a surrounding list mirror state changes (such as closing) made from the details.
+  onConversationUpdated?: (result: CloseConversationResult) => void
 }) {
   const [tab, setTab] = React.useState(initialTab)
   const [messagesRequested, setMessagesRequested] = React.useState(
@@ -75,7 +82,29 @@ export function ConversationResult({
   const labels = strings.conversations.consult
 
   return (
-    <section className="mt-6 space-y-4" aria-label={labels.result}>
+    <section className="result-stack" aria-label={labels.result}>
+      {details ? (
+        <ConversationSummary
+          conversation={details.conversation}
+          participants={details.participants}
+          environmentId={environment.id}
+          onRefresh={() => {
+            invalidateCache("/api/conversations/")
+            refresh(tab)
+          }}
+          onUpdated={(result) => {
+            invalidateCache("/api/conversations/")
+            updateConversation(result)
+            onConversationUpdated?.(result)
+          }}
+        />
+      ) : (
+        <QueryFeedback
+          error={detailsError}
+          loading={<ConversationDetailsSkeleton />}
+          retry={retryDetails}
+        />
+      )}
       <Tabs.Root
         value={tab}
         onValueChange={(value) => {
@@ -94,26 +123,10 @@ export function ConversationResult({
         <Tabs.Content
           value="details"
           forceMount
-          className="conversation-details-grid data-[state=inactive]:hidden"
+          className="data-[state=inactive]:hidden"
         >
-          {details ? (
-            <>
-              <ConversationDetails
-                conversation={details.conversation}
-                onRefresh={() => refresh("details")}
-                onUpdated={updateConversation}
-              />
-              <ConversationParticipants
-                participants={details.participants}
-                environmentId={environment.id}
-              />
-            </>
-          ) : (
-            <QueryFeedback
-              error={detailsError}
-              loading={<ConversationDetailsSkeleton />}
-              retry={retryDetails}
-            />
+          {details && (
+            <ConversationAttributes conversation={details.conversation} />
           )}
         </Tabs.Content>
         <Tabs.Content

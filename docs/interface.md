@@ -31,7 +31,7 @@ Em **Configurações → Ambientes**, cada ambiente guarda um Workspace do TaskR
 - A fila só pode ser escolhida na lista carregada do Workspace. O escopo (Aguardando atendimento, Em atendimento ou Ambos) usa opções de rádio e a mensagem é opcional (até 1600 caracteres).
 - A confirmação resume ambiente, fila, efeito do escopo, mensagem e quantidade antes de executar.
 
-## Sheets de operação e de resultado
+## Sheets de operação e resultados de consulta
 
 **Escritas confirmadas** (fechamento de Conversations por número, encerramento de Tasks por fila, atribuição de skills e configuração de plugins) usam `components/operation-sheet.tsx`, uma sheet lateral (largura total no mobile) construída sobre o Dialog do Radix:
 
@@ -42,7 +42,12 @@ Em **Configurações → Ambientes**, cada ambiente guarda um Workspace do TaskR
 - o foco volta ao botão de revisão (ou a “Ver resultado da última execução”, que reabre a sheet); a página mantém só essa barra para reabri-la;
 - cancelar não desfaz alterações já enviadas à Twilio.
 
-**Consultas** (Consultar Conversation, Conversations por Número, Consultar Task, detalhes do Worker e Senders do WhatsApp) abrem o resultado em uma sheet larga por `components/result-sheet.tsx`, com a barra “Ver resultado” para reabri-la. Filtros, paginação e dados carregados ficam no formulário, então reabrir não repete a consulta (exceto em Consultar Conversation, que consulta de novo). Atualizações automáticas do Worker após uma escrita não reabrem a sheet.
+**Consultas** (Consultar Conversation, Conversations por Número, Consultar Task, detalhes do Worker e Senders do WhatsApp) mostram o resultado na própria página, logo abaixo do painel de comando (`components/result-region.tsx`), sem sheet. O resultado persiste na página enquanto a consulta não muda; filtros e dados carregados ficam no formulário.
+
+- **Consulta de um item** (Conversation por SID, Task por SID ou com uma única correspondência, Worker): cabeçalho com identificador copiável, estado e ações, uma lista de pares rótulo/valor em painel único e os atributos em JSON com quebra de linha. Em Consultar Conversation, o cabeçalho fica fixo acima das abas Atributos e Histórico (mensagens, carregadas só ao abrir a aba).
+- **Consulta de vários itens** (Conversations por Número, Tasks por telefone com mais de uma correspondência): lista à esquerda e item selecionado à direita (`.master-detail`); abaixo de 1024px o detalhe empilha após a lista e é trazido à vista ao selecionar. O primeiro item vem selecionado. Em Conversations por Número o detalhe é o resultado completo da Conversation (consultado ao selecionar, com abas e encerramento), e o estado encerrado reflete na lista.
+- **Senders do WhatsApp**: tabela ordenável em painel único com filtros e exportação; cada linha só tem nome, número e serviço, então não há detalhe a abrir.
+- O botão “Buscar Tasks deste número” fica nas ações do cabeçalho da Conversation e usa o primeiro participante com endereço telefônico.
 
 ## Gerenciar Workers
 

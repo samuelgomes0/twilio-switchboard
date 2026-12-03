@@ -25,8 +25,10 @@ export function ConversationMessageBubble({
     <li className={cn("flex", isCustomer ? "justify-end" : "justify-start")}>
       <article
         className={cn(
-          "max-w-[94%] min-w-0 space-y-2 rounded-lg px-4 py-4 sm:max-w-[80%]",
-          isCustomer ? "rounded-br-sm bg-accent" : "rounded-bl-sm bg-card"
+          "max-w-[94%] min-w-0 space-y-2 rounded-xl px-4 py-3 sm:max-w-[85%]",
+          isCustomer
+            ? "rounded-br-sm bg-accent"
+            : "rounded-bl-sm border border-border bg-background"
         )}
       >
         <div className="flex items-center justify-between gap-3">

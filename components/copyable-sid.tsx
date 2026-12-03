@@ -1,19 +1,11 @@
 "use client"
 
-import { ActionButton } from "@/components/action-button"
 import { strings } from "@/lib/strings"
 import { Check, Copy } from "lucide-react"
 import * as React from "react"
 
-export function ClipboardButton({
-  value,
-  label,
-  copiedLabel,
-}: {
-  value: string
-  label: string
-  copiedLabel: string
-}) {
+// The identifier itself is the control: a trailing icon and a hover tint signal that it copies on click.
+export function CopyableSid({ value }: { value: string }) {
   const [feedback, setFeedback] = React.useState<"idle" | "copied" | "error">(
     "idle"
   )
@@ -34,21 +26,28 @@ export function ClipboardButton({
     if (timer.current) clearTimeout(timer.current)
     timer.current = setTimeout(() => setFeedback("idle"), 2000)
   }
+  const labels = strings.interface
   return (
-    <span className="inline-flex flex-col items-start gap-1">
-      <ActionButton
-        action="copy"
+    <>
+      <button
         type="button"
+        className="copyable-sid"
         onClick={copyValue}
-        title={label}
+        title={labels.copyHint}
+        aria-label={`${labels.copyHint}: ${value}`}
       >
-        {feedback === "copied" ? (
-          <Check aria-hidden="true" className="size-4" />
-        ) : (
-          <Copy aria-hidden="true" className="size-4" />
-        )}
-        {feedback === "copied" ? copiedLabel : label}
-      </ActionButton>
+        <span className="copyable-sid-value">{value}</span>
+        <span className="copyable-sid-icon" aria-hidden="true">
+          {feedback === "copied" ? (
+            <>
+              <Check className="size-3.5" />
+              {labels.copied}
+            </>
+          ) : (
+            <Copy className="size-3.5" />
+          )}
+        </span>
+      </button>
       <span
         role="status"
         className={
@@ -56,11 +55,11 @@ export function ClipboardButton({
         }
       >
         {feedback === "error"
-          ? strings.interface.copyFailed
+          ? labels.copyFailed
           : feedback === "copied"
-            ? copiedLabel
+            ? labels.copied
             : ""}
       </span>
-    </span>
+    </>
   )
 }

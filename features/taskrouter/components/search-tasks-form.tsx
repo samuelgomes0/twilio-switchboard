@@ -1,8 +1,9 @@
 "use client"
 
+import { cachedPost } from "@/lib/session-cache"
 import { useWorkspaceSid } from "./workspace-context"
 import { useBrowserState } from "@/components/use-browser-state"
-import { TaskCard } from "./task-result-card"
+import { TaskCard, TaskStatusBadge } from "./task-result-card"
 
 import { PageHeader } from "@/components/page-header"
 
@@ -15,7 +16,7 @@ import { inferChannel } from "@/features/taskrouter/lib/infer-channel"
 import { Loader2 } from "lucide-react"
 import * as React from "react"
 
-import { ResultReopenBar, ResultSheet } from "@/components/result-sheet"
+import { ResultRegion } from "@/components/result-region"
 import { RecentHistory, RecentHistoryItem } from "@/components/recent-history"
 import { SearchInput } from "@/components/search-input"
 import { useEnvironment } from "@/features/environments/context"
@@ -27,6 +28,7 @@ import {
   pushHistory,
   readHistory,
 } from "@/lib/operation-history"
+import { shortSid } from "@/lib/short-sid"
 import { strings } from "@/lib/strings"
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -107,8 +109,10 @@ export function SearchTasksForm({
   const [taskSid, setTaskSid] = React.useState("")
   const [phone, setPhone] = React.useState(phoneFromLink)
   const [hasMore, setHasMore] = React.useState(false)
-  const [sheetOpen, setSheetOpen] = React.useState(false)
-  const [searchedValue, setSearchedValue] = React.useState("")
+  const [selectedTaskSid, setSelectedTaskSid] = React.useState<string | null>(
+    null
+  )
+  const detailRef = React.useRef<HTMLDivElement>(null)
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>(
@@ -134,6 +138,9 @@ export function SearchTasksForm({
     setFieldErrors({})
   }
 
+  const selectedTask =
+    tasks?.find((task) => task.sid === selectedTaskSid) ?? tasks?.[0]
+
   const secondaryFilled =
     mode === "sid" ? taskSid.trim().length > 0 : phone.trim().length > 0
 
@@ -155,8 +162,7 @@ export function SearchTasksForm({
       !requestedValue
     )
       return
-    setSearchedValue(requestedValue)
-    setSheetOpen(true)
+    setSelectedTaskSid(null)
     setLoading(true)
     setError(null)
     setTasks(null)
@@ -166,17 +172,16 @@ export function SearchTasksForm({
 
     try {
       if (requestedMode === "sid") {
-        const res = await fetch("/api/taskrouter/get-task-by-sid", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
+        const res = await cachedPost(
+          "/api/taskrouter/get-task-by-sid",
+          {
             workspaceSid: workspaceSid,
             taskSid: requestedValue,
             accountSid: activeEnvironment.accountSid,
             authToken: activeEnvironment.authToken,
-          }),
-          signal: controller.signal,
-        })
+          },
+          controller.signal
+        )
         const json = (await res.json()) as { task: TaskData; error?: string }
         if (controller.signal.aborted) return
         if (!res.ok || json.error) {
@@ -196,17 +201,16 @@ export function SearchTasksForm({
         pushHistory(historyKey, entry)
         setHistory((prev) => [entry, ...prev].slice(0, MAX_HISTORY))
       } else {
-        const res = await fetch("/api/taskrouter/search-tasks-by-number", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
+        const res = await cachedPost(
+          "/api/taskrouter/search-tasks-by-number",
+          {
             workspaceSid: workspaceSid,
             phoneNumber: requestedValue,
             accountSid: activeEnvironment.accountSid,
             authToken: activeEnvironment.authToken,
-          }),
-          signal: controller.signal,
-        })
+          },
+          controller.signal
+        )
         const json = (await res.json()) as {
           tasks: SearchTaskResult[]
           phone: string
@@ -364,60 +368,89 @@ export function SearchTasksForm({
         )}
       </LookupForm>
 
-      <ResultReopenBar
-        visible={!sheetOpen && (loading || tasks !== null || !!error)}
-        onReopen={() => setSheetOpen(true)}
-      />
-      <ResultSheet
-        open={sheetOpen}
-        onOpenChange={setSheetOpen}
-        description={searchedValue}
-      >
-        {/* Error */}
-        {error && (
-          <div
-            role="alert"
-            className="rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive"
-          >
-            {error}
-          </div>
-        )}
+      {(loading || error || tasks !== null) && (
+        <ResultRegion>
+          {error && (
+            <div
+              role="alert"
+              className="rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+            >
+              {error}
+            </div>
+          )}
 
-        {/* Loading */}
-        {loading && (
-          <div
-            role="status"
-            className="flex items-center gap-2 text-sm text-muted-foreground"
-          >
-            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-            {strings.common.processing}
-          </div>
-        )}
+          {loading && (
+            <div
+              role="status"
+              className="flex items-center gap-2 text-sm text-muted-foreground"
+            >
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              {strings.common.processing}
+            </div>
+          )}
 
-        {/* Results */}
-        {tasks !== null && !loading && (
-          <div className="space-y-4">
-            {mode === "phone" && (
-              <p className="text-sm font-medium text-foreground">
-                {tasks.length === 0
-                  ? strings.taskrouter.searchTasks.result.none
-                  : strings.taskrouter.searchTasks.result.count(tasks.length)}
-              </p>
-            )}
-            {hasMore && (
-              <p
-                role="status"
-                className="rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning"
-              >
-                {strings.taskrouter.searchTasks.result.limitWarning}
-              </p>
-            )}
-            {tasks.map((task) => (
-              <TaskCard key={task.sid} task={task} />
-            ))}
-          </div>
-        )}
-      </ResultSheet>
+          {tasks !== null && !loading && (
+            <>
+              {mode === "phone" && (
+                <p className="text-sm text-muted-foreground" aria-live="polite">
+                  {tasks.length === 0
+                    ? strings.taskrouter.searchTasks.result.none
+                    : strings.taskrouter.searchTasks.result.count(tasks.length)}
+                </p>
+              )}
+              {hasMore && (
+                <p
+                  role="status"
+                  className="rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning"
+                >
+                  {strings.taskrouter.searchTasks.result.limitWarning}
+                </p>
+              )}
+              {tasks.length === 1 && <TaskCard task={tasks[0]} />}
+              {tasks.length > 1 && selectedTask && (
+                <div className="master-detail">
+                  <nav
+                    className="master-list"
+                    aria-label={strings.taskrouter.searchTasks.listLabel}
+                  >
+                    <ul>
+                      {tasks.map((task) => (
+                        <li key={task.sid}>
+                          <button
+                            type="button"
+                            className="master-item"
+                            aria-current={task.sid === selectedTask.sid}
+                            onClick={() => {
+                              setSelectedTaskSid(task.sid)
+                              detailRef.current?.scrollIntoView({
+                                block: "nearest",
+                              })
+                            }}
+                          >
+                            <span className="master-item-head">
+                              <span className="master-item-title">
+                                {shortSid(task.sid)}
+                              </span>
+                              <TaskStatusBadge status={task.assignmentStatus} />
+                            </span>
+                            <span className="master-item-meta">
+                              {task.taskQueueFriendlyName ??
+                                strings.common.notAvailable}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </nav>
+                  <div ref={detailRef} className="master-detail-pane">
+                    <TaskCard key={selectedTask.sid} task={selectedTask} />
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </ResultRegion>
+      )}
 
       {/* History */}
       {reusableHistory.length > 0 && (

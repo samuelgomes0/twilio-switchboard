@@ -1,26 +1,22 @@
 "use client"
 
+import { cachedPost, invalidateCache } from "@/lib/session-cache"
 import { useWorkspaceSid } from "./workspace-context"
-import { LookupForm } from "@/components/lookup-form"
 import { useBrowserState } from "@/components/use-browser-state"
 
 import { PageHeader } from "@/components/page-header"
 
-import { ActionButton } from "@/components/action-button"
 import { JsonBlock } from "@/components/json-block"
 import { NoEnvironmentSelected } from "@/components/no-environment-selected"
 
 import { Tabs } from "radix-ui"
-import { Loader2 } from "lucide-react"
 import * as React from "react"
 
-import { ResultReopenBar, ResultSheet } from "@/components/result-sheet"
+import { ResultRegion } from "@/components/result-region"
 import { RecentHistory, RecentHistoryItem } from "@/components/recent-history"
-import { StoredInput } from "@/components/stored-input"
+import { WorkerPicker } from "./worker-picker"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Separator } from "@/components/ui/separator"
 import { useEnvironment } from "@/features/environments/context"
 import type { WorkerData } from "@/features/taskrouter/types"
 import { MAX_HISTORY } from "@/lib/constants"
@@ -30,7 +26,6 @@ import {
   pushHistory,
   readHistory,
 } from "@/lib/operation-history"
-import { STORED_KEYS } from "@/lib/stored-keys"
 import { strings } from "@/lib/strings"
 import { useWorkerManagement } from "./worker-management-context"
 
@@ -44,7 +39,6 @@ interface HistoryEntry {
 }
 
 const HISTORY_KEY = "switchboard:fetch-worker-history"
-const WORKER_IDS_KEY = STORED_KEYS.workerIdentifiers
 const WS_SID_RE = /^WS[a-fA-F0-9]{32}$/i
 
 function fmtTs(ts: number) {
@@ -105,8 +99,6 @@ export function FetchWorkerForm({ children }: { children?: React.ReactNode }) {
     else setLocalIdentifier(value)
   }
   const [loading, setLoading] = React.useState(false)
-  const [sheetOpen, setSheetOpen] = React.useState(false)
-  const [searchedIdentifier, setSearchedIdentifier] = React.useState("")
   const [error, setError] = React.useState<string | null>(null)
   const [result, setData] = React.useState<{
     worker: WorkerData
@@ -150,10 +142,6 @@ export function FetchWorkerForm({ children }: { children?: React.ReactNode }) {
       !requestedIdentifier
     )
       return
-    if (remember) {
-      setSearchedIdentifier(requestedIdentifier)
-      setSheetOpen(true)
-    }
     setLoading(true)
     setError(null)
     setData(null)
@@ -163,17 +151,16 @@ export function FetchWorkerForm({ children }: { children?: React.ReactNode }) {
     abortRef.current = controller
 
     try {
-      const res = await fetch("/api/taskrouter/get-worker-details", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const res = await cachedPost(
+        "/api/taskrouter/get-worker-details",
+        {
           workspaceSid,
           identifier: requestedIdentifier,
           accountSid: activeEnvironment.accountSid,
           authToken: activeEnvironment.authToken,
-        }),
-        signal: controller.signal,
-      })
+        },
+        controller.signal
+      )
       const json = (await res.json()) as { worker: WorkerData; error?: string }
       if (
         controller.signal.aborted ||
@@ -228,6 +215,7 @@ export function FetchWorkerForm({ children }: { children?: React.ReactNode }) {
   React.useEffect(() => {
     if (revision === lastRevisionRef.current) return
     lastRevisionRef.current = revision
+    invalidateCache("/api/taskrouter/get-worker")
     refreshRef.current()
   }, [revision])
 
@@ -249,149 +237,134 @@ export function FetchWorkerForm({ children }: { children?: React.ReactNode }) {
 
   const resultsContent = (
     <>
-      <ResultReopenBar
-        visible={!sheetOpen && (loading || !!data || !!error)}
-        onReopen={() => setSheetOpen(true)}
-      />
-      <ResultSheet
-        open={sheetOpen}
-        onOpenChange={setSheetOpen}
-        description={searchedIdentifier}
-      >
-        {error && (
-          <div
-            role="alert"
-            className="rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive"
-          >
-            {error}
-          </div>
-        )}
-        {loading && !data && (
-          <p role="status" className="text-sm text-muted-foreground">
-            {strings.common.processing}
-          </p>
-        )}
-        {data && (
-          <div className="space-y-4">
-            <Card>
-              <CardHeader className="pb-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="font-mono text-sm break-all text-muted-foreground">
+      {(loading || !!data || !!error) && (
+        <ResultRegion>
+          {error && (
+            <div
+              role="alert"
+              className="rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+            >
+              {error}
+            </div>
+          )}
+          {loading && !data && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {strings.common.processing}
+            </p>
+          )}
+          {data && (
+            <div className="result-stack">
+              <section className="result-section">
+                <div className="result-summary">
+                  <div className="result-summary-main">
+                    <h2 className="text-base font-semibold [overflow-wrap:anywhere]">
+                      {data.worker.friendlyName}
+                    </h2>
+                    <p className="result-title text-muted-foreground">
                       {data.worker.sid}
                     </p>
-                    <CardTitle className="mt-1 text-base">
-                      {data.worker.friendlyName}
-                    </CardTitle>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Badge variant={activityVariant(data.worker.activityName)}>
-                      {data.worker.activityName}
-                    </Badge>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {management && (
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      size="sm"
-                      type="button"
-                      variant="outline"
-                      disabled={!!management.runningTab}
-                      onClick={() =>
-                        management.openWorkerAction("skills", data.worker.sid)
-                      }
-                    >
-                      {strings.taskrouter.workerManagement.actions.addSkill}
-                    </Button>
-                    <Button
-                      size="sm"
-                      type="button"
-                      variant="outline"
-                      disabled={!!management.runningTab}
-                      onClick={() =>
-                        management.openWorkerAction("features", data.worker.sid)
-                      }
-                    >
-                      {
-                        strings.taskrouter.workerManagement.actions
-                          .configureFeature
-                      }
-                    </Button>
-                  </div>
-                )}
-                {/* Skills */}
-                {routing?.skills && routing.skills.length > 0 && (
-                  <>
                     <div>
-                      <p className="mb-2 text-xs text-muted-foreground">
-                        {strings.taskrouter.fetchWorker.result.skills}
-                      </p>
-                      <ul className="space-y-1">
-                        {routing.skills.map((skill) => (
-                          <li
-                            key={skill}
-                            className="flex items-center justify-between rounded-md bg-muted/40 px-3 py-1.5 text-xs"
-                          >
-                            <span className="font-medium">{skill}</span>
-                            {routing.levels?.[skill] !== undefined && (
-                              <span className="text-muted-foreground">
-                                {strings.taskrouter.fetchWorker.result.level(
-                                  routing.levels[skill]
-                                )}
-                              </span>
-                            )}
-                          </li>
-                        ))}
-                      </ul>
+                      <Badge
+                        variant={activityVariant(data.worker.activityName)}
+                      >
+                        {data.worker.activityName}
+                      </Badge>
                     </div>
-                    <Separator />
-                  </>
-                )}
-
-                {/* Dates */}
-                <div className="grid grid-cols-1 gap-x-4 gap-y-3 text-xs sm:grid-cols-2">
+                  </div>
+                  {management && (
+                    <div className="result-item-actions">
+                      <Button
+                        size="sm"
+                        type="button"
+                        variant="outline"
+                        disabled={!!management.runningTab}
+                        onClick={() =>
+                          management.openWorkerAction("skills", data.worker.sid)
+                        }
+                      >
+                        {strings.taskrouter.workerManagement.actions.addSkill}
+                      </Button>
+                      <Button
+                        size="sm"
+                        type="button"
+                        variant="outline"
+                        disabled={!!management.runningTab}
+                        onClick={() =>
+                          management.openWorkerAction(
+                            "features",
+                            data.worker.sid
+                          )
+                        }
+                      >
+                        {
+                          strings.taskrouter.workerManagement.actions
+                            .configureFeature
+                        }
+                      </Button>
+                    </div>
+                  )}
+                </div>
+                <dl className="kv-list result-panel">
                   <div>
-                    <p className="mb-0.5 text-muted-foreground">
-                      {strings.taskrouter.fetchWorker.result.dateCreated}
-                    </p>
-                    <p className="font-medium">
-                      {formatDate(data.worker.dateCreated)}
-                    </p>
+                    <dt>{strings.taskrouter.fetchWorker.result.dateCreated}</dt>
+                    <dd>{formatDate(data.worker.dateCreated)}</dd>
                   </div>
                   <div>
-                    <p className="mb-0.5 text-muted-foreground">
-                      {strings.taskrouter.fetchWorker.result.dateUpdated}
-                    </p>
-                    <p className="font-medium">
-                      {formatDate(data.worker.dateUpdated)}
-                    </p>
+                    <dt>{strings.taskrouter.fetchWorker.result.dateUpdated}</dt>
+                    <dd>{formatDate(data.worker.dateUpdated)}</dd>
                   </div>
-                  <div className="sm:col-span-2">
-                    <p className="mb-0.5 text-muted-foreground">
+                  <div>
+                    <dt>
                       {strings.taskrouter.fetchWorker.result.dateStatusChanged}
-                    </p>
-                    <p className="font-medium">
-                      {formatDate(data.worker.dateStatusChanged)}
-                    </p>
+                    </dt>
+                    <dd>{formatDate(data.worker.dateStatusChanged)}</dd>
                   </div>
-                </div>
+                </dl>
+              </section>
 
-                <Separator />
+              {routing?.skills && routing.skills.length > 0 && (
+                <section className="result-section">
+                  <h3 className="result-heading">
+                    {strings.taskrouter.fetchWorker.result.skills}
+                    <span className="result-count">
+                      {routing.skills.length}
+                    </span>
+                  </h3>
+                  <ul className="result-list result-panel max-h-80 overflow-y-auto overscroll-contain">
+                    {routing.skills.map((skill) => (
+                      <li
+                        key={skill}
+                        className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm"
+                      >
+                        <span className="font-medium [overflow-wrap:anywhere]">
+                          {skill}
+                        </span>
+                        {routing.levels?.[skill] !== undefined && (
+                          <span className="text-muted-foreground">
+                            {strings.taskrouter.fetchWorker.result.level(
+                              routing.levels[skill]
+                            )}
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
 
-                {/* Full attributes */}
-                <div>
-                  <p className="mb-1.5 text-xs text-muted-foreground">
-                    {strings.taskrouter.fetchWorker.result.fullAttributes}
-                  </p>
-                  <JsonBlock value={data.worker.attributes} />
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        )}
-      </ResultSheet>
+              <section className="result-section">
+                <h3 className="result-heading">
+                  {strings.taskrouter.fetchWorker.result.fullAttributes}
+                </h3>
+                <JsonBlock
+                  value={data.worker.attributes}
+                  className="max-h-96 overflow-y-auto rounded-xl border border-border p-4 font-mono text-xs leading-relaxed"
+                />
+              </section>
+            </div>
+          )}
+        </ResultRegion>
+      )}
       {/* History */}
       {reusableHistory.length > 0 && !management?.runningTab && (
         <RecentHistory onClear={clearHistory}>
@@ -427,36 +400,25 @@ export function FetchWorkerForm({ children }: { children?: React.ReactNode }) {
       {!activeEnvironment && <NoEnvironmentSelected />}
 
       {/* Form */}
-      <LookupForm
+      <form
+        data-slot="worker-lookup-form"
+        className="operation-form"
         onSubmit={handleSubmit}
-        label={strings.taskrouter.fetchWorker.identifierLabel}
-        htmlFor="identifier"
-        submit={
-          <ActionButton
-            action="search"
-            aria-busy={loading}
-            type="submit"
-            disabled={!canSubmit}
-          >
-            {loading && (
-              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-            )}
-            {strings.common.search}
-          </ActionButton>
-        }
       >
-        <StoredInput
+        <WorkerPicker
+          key={`${activeEnvironment?.id ?? ""}:${workspaceSid}`}
           id="identifier"
-          storageKey={WORKER_IDS_KEY}
-          environmentId={activeEnvironment?.id}
+          label={strings.taskrouter.fetchWorker.identifierLabel}
+          workspaceSid={workspaceSid}
           value={identifier}
           onChange={setIdentifier}
-          placeholder={strings.common.placeholders.worker}
+          onSelect={(worker) => {
+            setIdentifier(worker.sid)
+            void runSearch(worker.sid)
+          }}
           disabled={loading || !!management?.runningTab}
-          containerClassName="min-w-0 flex-1"
-          className="search-control font-sans placeholder:font-sans"
         />
-      </LookupForm>
+      </form>
 
       {children}
       {management?.selectedWorker ? (

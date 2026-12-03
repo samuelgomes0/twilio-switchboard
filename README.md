@@ -139,7 +139,7 @@ Não existe neste repositório um roadmap oficial de novas funcionalidades.
 | [`docs/README.md`](docs/README.md) | índice e regras de manutenção da documentação |
 | [`docs/arquitetura.md`](docs/arquitetura.md) | camadas, fluxo de requisição, credenciais, persistência e decisões |
 | [`docs/contratos-funcionais.md`](docs/contratos-funcionais.md) | contratos de API e regras de negócio (fonte de verdade funcional) |
-| [`docs/interface.md`](docs/interface.md) | navegação, formulários, sheets e confirmações |
+| [`docs/interface.md`](docs/interface.md) | navegação, formulários, resultados de consulta, sheets e confirmações |
 | [`docs/design-system.md`](docs/design-system.md) | tokens, tipografia, componentes, layout, tema e acessibilidade |
 | [`docs/testes.md`](docs/testes.md) | suíte, scripts de browser e validação |
 | [`AGENTS.md`](AGENTS.md) | regras operacionais obrigatórias para agentes de IA e contribuição |

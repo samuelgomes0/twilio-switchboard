@@ -1,5 +1,6 @@
 "use client"
 
+import { cachedPost } from "@/lib/session-cache"
 import * as React from "react"
 import { ActionButton } from "@/components/action-button"
 import { Input } from "@/components/ui/input"
@@ -77,17 +78,16 @@ export function QueuePicker({
     setLoading(true)
     setError(null)
     try {
-      const response = await fetch("/api/taskrouter/queues/list", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: controller.signal,
-        body: JSON.stringify({
+      const response = await cachedPost(
+        "/api/taskrouter/queues/list",
+        {
           accountSid: activeEnvironment.accountSid,
           authToken: activeEnvironment.authToken,
           workspaceSid,
           ...(pageToken ? { pageToken } : {}),
-        }),
-      })
+        },
+        controller.signal
+      )
       const result = (await response.json()) as Partial<TaskQueueListResult>
       if (controller.signal.aborted) return false
       if (

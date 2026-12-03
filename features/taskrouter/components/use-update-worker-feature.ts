@@ -1,5 +1,6 @@
 "use client"
 
+import { invalidateCache } from "@/lib/session-cache"
 import { createLogEntry, type LogEntry } from "@/components/log-output"
 import type { UpdateWorkerFeatureInput } from "@/features/taskrouter/types"
 import { consumeSseStream } from "@/lib/sse-reader"
@@ -28,6 +29,7 @@ export function useUpdateWorkerFeature() {
     const addLog = (level: LogEntry["level"], message: string) =>
       setLogs((previous) => [...previous, createLogEntry(level, message)])
     try {
+      invalidateCache("/api/taskrouter/get-worker")
       const response = await fetch(
         "/api/taskrouter/set-worker-feature-status",
         {

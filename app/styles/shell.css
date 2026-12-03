@@ -304,6 +304,7 @@
       var(--ease-standard);
   }
   .app-shell {
+    position: relative;
     height: 100svh;
     overflow: hidden;
   }
@@ -317,7 +318,9 @@
     min-height: 0;
     height: calc(100svh - 1.5rem);
     margin: 0.75rem 0.75rem 0.75rem 0;
+    position: relative;
     overflow-y: auto;
+    overscroll-behavior: contain;
     border: 1px solid var(--border);
     border-radius: var(--radius-panel);
   }

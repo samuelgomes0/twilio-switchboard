@@ -3,7 +3,10 @@ import { updateWorkerFeature } from "@/features/taskrouter/lib/update-worker-fea
 import { MAX_ITEMS } from "@/lib/constants"
 import { strings } from "@/lib/strings"
 import { getTwilioClient } from "@/lib/twilio-client"
-import { parseTwilioCredentials, readJsonObject } from "@/lib/request-validation"
+import {
+  parseTwilioCredentials,
+  readJsonObject,
+} from "@/lib/request-validation"
 import { createSseResponse } from "@/lib/sse-response"
 
 export async function POST(req: Request) {
@@ -40,7 +43,10 @@ export async function POST(req: Request) {
   } catch {
     return Response.json({ error: messages.connectionError }, { status: 500 })
   }
-  return createSseResponse(req, messages.connectionError, async (emit, signal) => {
+  return createSseResponse(
+    req,
+    messages.connectionError,
+    async (emit, signal) => {
       try {
         const result = await updateWorkerFeature(
           {

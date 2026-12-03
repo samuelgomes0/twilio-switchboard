@@ -23,7 +23,7 @@ export function WorkerCurrentConfiguration({
         </p>
       ) : section === "skills" ? (
         configuration.skills.length ? (
-          <ul className="space-y-1 text-sm">
+          <ul className="max-h-60 space-y-1 overflow-y-auto overscroll-contain text-sm">
             {configuration.skills.map((skill) => (
               <li
                 key={skill.name}
@@ -47,7 +47,7 @@ export function WorkerCurrentConfiguration({
             {labels.featureOverridesHint}
           </p>
           {configuration.features.length ? (
-            <ul className="space-y-1 text-sm">
+            <ul className="max-h-60 space-y-1 overflow-y-auto overscroll-contain text-sm">
               {configuration.features.map((feature) => (
                 <li
                   key={feature.name}

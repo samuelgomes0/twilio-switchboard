@@ -1,4 +1,5 @@
 "use client"
+import { invalidateCache } from "@/lib/session-cache"
 import { useOperationReview } from "@/components/use-operation-review"
 import { OperationReviewPanel } from "@/components/operation-review"
 import {
@@ -177,6 +178,7 @@ export function CloseForm() {
     abortRef.current = controller
 
     try {
+      invalidateCache("/api/conversations/")
       const res = await fetch("/api/conversations/close-by-number", {
         method: "POST",
         signal: controller.signal,

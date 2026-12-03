@@ -1,5 +1,6 @@
 "use client"
 
+import { invalidateCache } from "@/lib/session-cache"
 import * as React from "react"
 import type { CloseConversationResult } from "@/features/conversations/types"
 import { useEnvironment } from "@/features/environments/context"
@@ -31,6 +32,7 @@ export function useCloseConversation(
     setError(null)
     setMessage(null)
     try {
+      invalidateCache("/api/conversations/")
       const response = await fetch("/api/conversations/close-by-sid", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

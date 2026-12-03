@@ -1,5 +1,6 @@
 "use client"
 
+import { invalidateCache } from "@/lib/session-cache"
 import { useWorkspaceSid } from "./workspace-context"
 import {
   useOperationDraft,
@@ -178,6 +179,7 @@ export function AssignWorkersForm() {
     abortRef.current = controller
 
     try {
+      invalidateCache("/api/taskrouter/get-worker")
       const res = await fetch("/api/taskrouter/add-skill-to-workers", {
         method: "POST",
         signal: controller.signal,

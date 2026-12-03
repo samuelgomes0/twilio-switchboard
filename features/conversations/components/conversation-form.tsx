@@ -4,7 +4,6 @@ import { PageHeader } from "@/components/page-header"
 import { LookupForm } from "@/components/lookup-form"
 import { NoEnvironmentSelected } from "@/components/no-environment-selected"
 import { RecentHistory, RecentHistoryItem } from "@/components/recent-history"
-import { ResultReopenBar, ResultSheet } from "@/components/result-sheet"
 import { StoredInput } from "@/components/stored-input"
 import * as React from "react"
 
@@ -39,7 +38,6 @@ function EnvironmentConversationForm({
       ? { sid: normalizedInitialSid, tab: initialTab, revision: 0 }
       : null
   )
-  const [sheetOpen, setSheetOpen] = React.useState(!!query)
   const { history, remember, clearHistory } = useConversationHistory(
     environment.id
   )
@@ -48,7 +46,6 @@ function EnvironmentConversationForm({
     event.preventDefault()
     if (!valid) return
     const submittedSid = sid.trim()
-    setSheetOpen(true)
     setQuery((previous) => ({
       sid: submittedSid,
       tab: initialTab,
@@ -59,7 +56,6 @@ function EnvironmentConversationForm({
 
   function repeatSearch(historySid: string) {
     setSid(historySid)
-    setSheetOpen(true)
     setQuery((previous) => ({
       sid: historySid,
       tab: initialTab,
@@ -106,27 +102,17 @@ function EnvironmentConversationForm({
         />
       </LookupForm>
       {query && (
-        <>
-          <ResultReopenBar
-            visible={!sheetOpen}
-            onReopen={() => setSheetOpen(true)}
+        <div className="result-region">
+          <ConversationResult
+            key={`${query.sid}:${query.revision}`}
+            sid={query.sid}
+            environment={environment}
+            initialTab={query.tab}
+            refresh={(tab) =>
+              setQuery({ ...query, tab, revision: query.revision + 1 })
+            }
           />
-          <ResultSheet
-            open={sheetOpen}
-            onOpenChange={setSheetOpen}
-            description={query.sid}
-          >
-            <ConversationResult
-              key={`${query.sid}:${query.revision}`}
-              sid={query.sid}
-              environment={environment}
-              initialTab={query.tab}
-              refresh={(tab) =>
-                setQuery({ ...query, tab, revision: query.revision + 1 })
-              }
-            />
-          </ResultSheet>
-        </>
+        </div>
       )}
       {history.length > 0 && (
         <RecentHistory onClear={clearHistory}>

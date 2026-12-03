@@ -54,11 +54,6 @@ function render(
       useSearchParams: () => new URLSearchParams(),
     },
     "next/dynamic": { __esModule: true, default: () => () => null },
-    // Radix portals do not render on the server, so the sheet body is inlined to inspect its content.
-    "@/components/result-sheet": {
-      ResultSheet: ({ children }) => React.createElement("div", null, children),
-      ResultReopenBar: () => null,
-    },
     "@/features/environments/context": {
       useEnvironment: () => ({
         activeEnvironment,
@@ -206,8 +201,12 @@ test("participant search shows progress with enabled cancellation and all loaded
   assert.ok(
     html.includes(strings.conversations.fetchByParticipant.progress(2, 25))
   )
-  assert.equal((html.match(/role="status"/g) ?? []).length, 1)
-  assert.equal((html.match(/Consultar Conversation/g) ?? []).length, 25)
+  assert.equal(
+    html.split(strings.conversations.fetchByParticipant.progress(2, 25))
+      .length - 1,
+    1
+  )
+  assert.equal((html.match(/class="master-item"/g) ?? []).length, 25)
   assert.doesNotMatch(html, /Exibir mais/)
   const cancelButton = html.match(/<button\b[^>]*>Cancelar<\/button>/)?.[0]
   assert.ok(cancelButton)
@@ -235,32 +234,23 @@ test("field errors retain their accessible descriptions and invalid flags", () =
   inspectReferences(html)
 })
 
-test("single-conversation close action appears only for active list items and active details", () => {
+test("single-conversation close action appears only for active details", () => {
   const sid = "CH" + "1".repeat(32)
   for (const state of ["active", "inactive", "closed", "unknown"]) {
-    const list = render(
-      "features/conversations/components/fetch-by-participant-form.tsx",
-      "FetchByParticipantForm",
-      {
-        states: {
-          "features/conversations/components/use-participant-search.ts": {
-            results: [{ conversationSid: sid, conversationState: state }],
-          },
-        },
-      }
-    )
     const details = render(
       "features/conversations/components/conversation-details.tsx",
-      "ConversationDetails",
+      "ConversationSummary",
       {
         props: {
           conversation: { sid, state, attributes: "{}" },
+          participants: [],
+          environmentId: "env-1",
           onRefresh: noop,
           onUpdated: noop,
         },
       }
     )
-    for (const html of [list, details]) {
+    for (const html of [details]) {
       assert.equal(
         html.includes(strings.conversations.closeSingle.ariaLabel(sid)),
         state === "active"
@@ -268,6 +258,40 @@ test("single-conversation close action appears only for active list items and ac
       inspectReferences(html)
     }
   }
+})
+
+test("conversation details link to the Task search only for a participant with a phone address", () => {
+  const render_ = (participants) =>
+    render(
+      "features/conversations/components/conversation-details.tsx",
+      "ConversationSummary",
+      {
+        props: {
+          conversation: {
+            sid: "CH" + "1".repeat(32),
+            state: "closed",
+            attributes: "{}",
+          },
+          participants,
+          environmentId: "env-1",
+          onRefresh: noop,
+          onUpdated: noop,
+        },
+      }
+    )
+  const label = strings.conversations.consult.searchTasksForNumber
+  const customer = {
+    sid: "MB1",
+    messagingBinding: { address: "whatsapp:+5511999999999" },
+  }
+  const agent = { sid: "MB2", identity: "agente", messagingBinding: null }
+  const html = render_([agent, customer])
+  assert.ok(html.includes(label))
+  assert.ok(
+    html.includes("phone=whatsapp%3A%2B5511999999999&amp;environmentId=env-1")
+  )
+  assert.ok(!render_([agent]).includes(label))
+  assert.ok(!render_([]).includes(label))
 })
 
 test("short-action loading is named and decorative spinners stay hidden", () => {
@@ -377,9 +401,7 @@ test("phone examples and hints match each form's accepted format without removin
 
 test("lookup forms put one submit action inside the search bar after the field, in both task modes", () => {
   for (const [file, name] of tools.filter(([file]) =>
-    /conversation-form|fetch-by-participant|fetch-worker|search-tasks/.test(
-      file
-    )
+    /conversation-form|fetch-by-participant|search-tasks/.test(file)
   )) {
     for (const mode of ["sid", "phone"]) {
       const html = render(file, name, { states: { [file]: { mode } } })
@@ -398,6 +420,16 @@ test("lookup forms put one submit action inside the search bar after the field, 
       inspectReferences(html)
     }
   }
+})
+
+test("worker lookup uses the queue-picker field and searches on selection, without a submit button", () => {
+  const file = "features/taskrouter/components/fetch-worker-form.tsx"
+  const html = render(file, "FetchWorkerForm")
+  const form = html.match(/<form\b[^>]*>(.*?)<\/form>/s)?.[1]
+  assert.ok(form)
+  assert.doesNotMatch(form, /data-action="search"/)
+  assert.match(form, /role="combobox"/)
+  assert.doesNotMatch(form, /class="lookup-bar"/)
 })
 
 test("settings save and cancel share size and order in the footer", () => {

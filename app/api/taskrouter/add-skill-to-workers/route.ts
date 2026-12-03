@@ -5,7 +5,11 @@ import { MAX_ITEMS } from "@/lib/constants"
 import { toApiResponse } from "@/lib/errors"
 import { getTwilioClient } from "@/lib/twilio-client"
 import { NextRequest } from "next/server"
-import { isTwilioSid, parseTwilioCredentials, readJsonObject } from "@/lib/request-validation"
+import {
+  isTwilioSid,
+  parseTwilioCredentials,
+  readJsonObject,
+} from "@/lib/request-validation"
 import { createSseResponse } from "@/lib/sse-response"
 
 export async function POST(req: NextRequest) {
@@ -33,7 +37,10 @@ export async function POST(req: NextRequest) {
   }
   const workspaceSid = body.workspaceSid.trim()
   if (!isTwilioSid(workspaceSid, "WS")) {
-    return Response.json({ error: strings.common.validation.invalidWorkspaceSid }, { status: 400 })
+    return Response.json(
+      { error: strings.common.validation.invalidWorkspaceSid },
+      { status: 400 }
+    )
   }
 
   if (!body.skill || typeof body.skill !== "string" || !body.skill.trim()) {
@@ -91,7 +98,10 @@ export async function POST(req: NextRequest) {
     return toApiResponse(err)
   }
 
-  return createSseResponse(req, strings.common.unexpectedError, async (emit, signal) => {
+  return createSseResponse(
+    req,
+    strings.common.unexpectedError,
+    async (emit, signal) => {
       emit(
         sseEvent(
           "info",
@@ -128,7 +138,6 @@ export async function POST(req: NextRequest) {
           }
         )
       )
-
     }
   )
 }
