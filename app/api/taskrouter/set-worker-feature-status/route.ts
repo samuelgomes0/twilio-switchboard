@@ -1,5 +1,6 @@
 import { sseEvent } from "@/lib/sse-event"
 import { updateWorkerFeature } from "@/features/taskrouter/lib/update-worker-feature"
+import { isWorkerIdentifier } from "@/features/taskrouter/lib/worker-identifier"
 import { MAX_ITEMS } from "@/lib/constants"
 import { strings } from "@/lib/strings"
 import { getTwilioClient } from "@/lib/twilio-client"
@@ -23,12 +24,7 @@ export async function POST(req: Request) {
     !Array.isArray(workerSids) ||
     workerSids.length === 0 ||
     workerSids.length > MAX_ITEMS ||
-    !workerSids.every(
-      (identifier: unknown) =>
-        typeof identifier === "string" &&
-        (/^WK[0-9a-f]{32}$/i.test(identifier) ||
-          /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier))
-    ) ||
+    !workerSids.every(isWorkerIdentifier) ||
     typeof feature !== "string" ||
     !/^[a-zA-Z][a-zA-Z0-9_-]{0,99}$/.test(feature) ||
     ["constructor", "prototype", "__proto__"].includes(feature) ||
@@ -51,7 +47,9 @@ export async function POST(req: Request) {
         const result = await updateWorkerFeature(
           {
             workspaceSid,
-            workerSids: [...new Set(workerSids as string[])],
+            workerSids: [
+              ...new Set((workerSids as string[]).map((name) => name.trim())),
+            ],
             feature,
             enabled,
           },

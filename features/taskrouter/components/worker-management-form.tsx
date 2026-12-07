@@ -8,17 +8,18 @@ import {
 } from "@/components/use-operation-draft"
 import { PageHeader } from "@/components/page-header"
 import { ActionButton } from "@/components/action-button"
-import { StoredInput } from "@/components/stored-input"
 import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
 import { WarningBadge } from "@/components/warning-badge"
 import { useEnvironment } from "@/features/environments/context"
 import type { WorkerData } from "@/features/taskrouter/types"
 import { MAX_ITEMS } from "@/lib/constants"
-import { STORED_KEYS } from "@/lib/stored-keys"
 import { strings } from "@/lib/strings"
 import { AssignWorkersForm } from "./assign-workers-form"
 import { FetchWorkerForm } from "./fetch-worker-form"
+import { parseWorkerNames } from "@/features/taskrouter/lib/worker-identifier"
 import { UpdateWorkerFeatureForm } from "./update-worker-feature-form"
+import { WorkerPicker } from "./worker-picker"
 import { WorkerCurrentConfiguration } from "./worker-current-configuration"
 import { useWorkspaceSid } from "./workspace-context"
 import {
@@ -56,6 +57,8 @@ export function WorkerManagementForm({
     workspaceSid: string
     identifier: string
   } | null>(null)
+  const [pastedNames, setPastedNames] = React.useState("")
+  const [pasteFeedback, setPasteFeedback] = React.useState("")
   const [workerLoading, setWorkerLoading] = React.useState(false)
   const [refreshRevision, setRefreshRevision] = React.useState(0)
   const [runningTab, setRunningTab] = React.useState<Exclude<
@@ -86,6 +89,26 @@ export function WorkerManagementForm({
   }
   function setWorkers(value: React.SetStateAction<string[]>) {
     if (!operationRef.current) setBatchWorkers(value)
+  }
+  function addPastedNames() {
+    const { added, ignored } = parseWorkerNames(pastedNames, batchWorkers)
+    if (added.length > 0) {
+      setWorkers((previous) => {
+        const filled = previous.filter((name) => name.trim())
+        return [...filled, ...added]
+      })
+      setPastedNames("")
+    }
+    setPasteFeedback(
+      [
+        added.length > 0
+          ? labels.pasteNames.added(added.length)
+          : ignored === 0 && labels.pasteNames.nothingNew,
+        ignored > 0 && labels.pasteNames.ignored(ignored, MAX_ITEMS),
+      ]
+        .filter(Boolean)
+        .join(" ")
+    )
   }
   function setSelectedWorker(
     worker: WorkerData | null,
@@ -151,7 +174,11 @@ export function WorkerManagementForm({
   const activeTab =
     mode === "individual" && !selectedWorker && !runningTab ? "details" : tab
   const navigation = (
-    <Tabs.List aria-label={labels.tabsLabel} className="tab-list" data-level="2">
+    <Tabs.List
+      aria-label={labels.tabsLabel}
+      className="tab-list"
+      data-level="2"
+    >
       {tabs.map((value) => (
         <Tabs.Trigger key={value} value={value} className="tab-trigger">
           {labels.tabs[value]}
@@ -234,27 +261,36 @@ export function WorkerManagementForm({
               {strings.taskrouter.assignWorkers.workersLabel}
             </legend>
             {batchWorkers.map((worker, index) => (
-              <div key={index} className="lookup-bar">
-                <Label htmlFor={`shared-worker-${index}`} className="sr-only">
-                  {strings.taskrouter.assignWorkers.workerLabel(index + 1)}
-                </Label>
-                <StoredInput
-                  id={`shared-worker-${index}`}
-                  storageKey={STORED_KEYS.workerIdentifiers}
-                  environmentId={activeEnvironment?.id}
-                  value={worker}
-                  disabled={!!runningTab}
-                  onChange={(value) =>
-                    setWorkers((previous) =>
-                      previous.map((item, position) =>
-                        position === index ? value : item
+              <div key={index} className="flex items-start gap-2">
+                <div className="min-w-0 flex-1">
+                  <WorkerPicker
+                    key={`${activeEnvironment?.id ?? ""}:${workspaceSid}`}
+                    id={`shared-worker-${index}`}
+                    label={strings.taskrouter.assignWorkers.workerLabel(
+                      index + 1
+                    )}
+                    hideLabel
+                    workspaceSid={workspaceSid}
+                    value={worker}
+                    disabled={!!runningTab}
+                    onChange={(value) =>
+                      setWorkers((previous) =>
+                        previous.map((item, position) =>
+                          position === index ? value : item
+                        )
                       )
-                    )
-                  }
-                  placeholder={strings.common.placeholders.worker}
-                  containerClassName="min-w-0 flex-1"
-                  className="search-control"
-                />
+                    }
+                    onSelect={(picked) =>
+                      setWorkers((previous) =>
+                        previous.map((item, position) =>
+                          position === index
+                            ? picked.friendlyName || picked.sid
+                            : item
+                        )
+                      )
+                    }
+                  />
+                </div>
                 {batchWorkers.length > 1 && (
                   <ActionButton
                     action="remove"
@@ -281,6 +317,36 @@ export function WorkerManagementForm({
             >
               {strings.taskrouter.assignWorkers.addWorker}
             </ActionButton>
+            <div className="space-y-2 pt-2">
+              <Label htmlFor="shared-worker-names">
+                {labels.pasteNames.label}
+              </Label>
+              <Textarea
+                id="shared-worker-names"
+                value={pastedNames}
+                disabled={!!runningTab}
+                aria-describedby="shared-worker-names-hint"
+                placeholder={labels.pasteNames.placeholder}
+                onChange={(event) => setPastedNames(event.target.value)}
+              />
+              <p
+                id="shared-worker-names-hint"
+                className="helper-text text-muted-foreground"
+              >
+                {labels.pasteNames.hint}
+              </p>
+              <ActionButton
+                action="add"
+                type="button"
+                disabled={!!runningTab || !pastedNames.trim()}
+                onClick={addPastedNames}
+              >
+                {labels.pasteNames.submit}
+              </ActionButton>
+              <p role="status" className="helper-text text-muted-foreground">
+                {pasteFeedback}
+              </p>
+            </div>
           </fieldset>
         )}
         {mode === "individual" && selectedWorker && tab !== "details" && (

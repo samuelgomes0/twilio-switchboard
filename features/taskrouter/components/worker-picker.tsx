@@ -14,13 +14,31 @@ type WorkerSummary = WorkerListResult["workers"][number]
 
 const SEARCH_DEBOUNCE_MS = 300
 
+function normalizeSearch(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase()
+}
+
+function matchedAlias(worker: WorkerSummary, term: string) {
+  return term
+    ? worker.aliases?.find((alias) => normalizeSearch(alias).includes(term))
+    : undefined
+}
+
 function isWorkerSummary(value: unknown): value is WorkerSummary {
   if (!value || typeof value !== "object") return false
   const worker = value as Record<string, unknown>
   return (
     typeof worker.sid === "string" &&
     /^WK[a-f0-9]{32}$/i.test(worker.sid) &&
-    typeof worker.friendlyName === "string"
+    typeof worker.friendlyName === "string" &&
+    (worker.aliases === undefined ||
+      (Array.isArray(worker.aliases) &&
+        worker.aliases.every((alias) => typeof alias === "string")))
   )
 }
 
@@ -42,6 +60,7 @@ export function WorkerPicker({
   onSelect,
   disabled,
   label,
+  hideLabel,
   describedBy,
 }: {
   id: string
@@ -52,6 +71,7 @@ export function WorkerPicker({
   onSelect: (worker: WorkerSummary) => void
   disabled?: boolean
   label: string
+  hideLabel?: boolean
   describedBy?: string
 }) {
   const { activeEnvironment } = useEnvironment()
@@ -157,14 +177,15 @@ export function WorkerPicker({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value])
 
-  const term = value.trim().toLowerCase()
+  const term = normalizeSearch(value)
   const matches = React.useMemo(
     () =>
       (workers ?? []).filter(
         (worker) =>
           !term ||
-          worker.friendlyName.toLowerCase().includes(term) ||
-          worker.sid.toLowerCase().includes(term)
+          normalizeSearch(worker.friendlyName).includes(term) ||
+          worker.sid.toLowerCase().includes(term) ||
+          !!matchedAlias(worker, term)
       ),
     [workers, term]
   )
@@ -204,7 +225,9 @@ export function WorkerPicker({
 
   return (
     <div className="min-w-0 space-y-2">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} className={hideLabel ? "sr-only" : undefined}>
+        {label}
+      </Label>
       <div
         className="relative"
         onBlur={(event) => {
@@ -296,7 +319,12 @@ export function WorkerPicker({
                 onPointerDown={(event) => event.preventDefault()}
                 onClick={() => choose(worker)}
               >
-                {labels.option(worker.friendlyName, worker.sid)}
+                {labels.option(
+                  matchedAlias(worker, term)
+                    ? `${matchedAlias(worker, term)} (${worker.friendlyName})`
+                    : worker.friendlyName,
+                  worker.sid
+                )}
               </li>
             ))}
           </ul>

@@ -169,15 +169,18 @@ test("cancellation after fetch prevents writes; cancellation after update stops 
 
 test("route rejects invalid bodies before creating a client", async () => {
   let created = 0
-  const { POST } = load("app/api/taskrouter/set-worker-feature-status/route.ts", {
-    ...overrides,
-    "@/lib/twilio-client": {
-      getTwilioClient: () => {
-        created++
-        throw new Error()
+  const { POST } = load(
+    "app/api/taskrouter/set-worker-feature-status/route.ts",
+    {
+      ...overrides,
+      "@/lib/twilio-client": {
+        getTwilioClient: () => {
+          created++
+          throw new Error()
+        },
       },
-    },
-  })
+    }
+  )
   for (const body of [
     null,
     [],
@@ -203,16 +206,19 @@ test("route rejects invalid bodies before creating a client", async () => {
 
 test("route accepts plugin names with hyphens, underscores or only letters", async () => {
   const receivedFeatures = []
-  const { POST } = load("app/api/taskrouter/set-worker-feature-status/route.ts", {
-    ...overrides,
-    "@/lib/twilio-client": { getTwilioClient: () => ({}) },
-    "@/features/taskrouter/lib/update-worker-feature": {
-      updateWorkerFeature: async ({ feature }) => {
-        receivedFeatures.push(feature)
-        return { totalUpdated: 1, totalErrors: 0 }
+  const { POST } = load(
+    "app/api/taskrouter/set-worker-feature-status/route.ts",
+    {
+      ...overrides,
+      "@/lib/twilio-client": { getTwilioClient: () => ({}) },
+      "@/features/taskrouter/lib/update-worker-feature": {
+        updateWorkerFeature: async ({ feature }) => {
+          receivedFeatures.push(feature)
+          return { totalUpdated: 1, totalErrors: 0 }
+        },
       },
-    },
-  })
+    }
+  )
 
   for (const feature of ["teste-nome", "teste_nome", "testenome"]) {
     const response = await POST(
@@ -241,10 +247,13 @@ test("route streams completion, deduplicates workers, and accepts false", async 
       )
     }
   )
-  const { POST } = load("app/api/taskrouter/set-worker-feature-status/route.ts", {
-    ...overrides,
-    "@/lib/twilio-client": { getTwilioClient: () => client },
-  })
+  const { POST } = load(
+    "app/api/taskrouter/set-worker-feature-status/route.ts",
+    {
+      ...overrides,
+      "@/lib/twilio-client": { getTwilioClient: () => client },
+    }
+  )
   const response = await POST(
     new Request("http://localhost", {
       method: "POST",
@@ -265,4 +274,84 @@ test("route streams completion, deduplicates workers, and accepts false", async 
   assert.equal(updated, 1)
   assert.equal(events.at(-1).done, true)
   assert.equal(events.at(-1).totalUpdated, 1)
+})
+
+test("route accepts friendly names and rejects blank or control-character names", async () => {
+  const received = []
+  const { POST } = load(
+    "app/api/taskrouter/set-worker-feature-status/route.ts",
+    {
+      ...overrides,
+      "@/lib/twilio-client": { getTwilioClient: () => ({}) },
+      "@/features/taskrouter/lib/update-worker-feature": {
+        updateWorkerFeature: async ({ workerSids }) => {
+          received.push(workerSids)
+          return { totalUpdated: workerSids.length, totalErrors: 0 }
+        },
+      },
+    }
+  )
+  const post = (names) =>
+    POST(
+      new Request("http://localhost", {
+        method: "POST",
+        body: JSON.stringify({ ...input, ...credentials, workerSids: names }),
+      })
+    )
+
+  const ok = await post(["Maria Silva", " Maria Silva ", "João Souza"])
+  assert.equal(ok.status, 200)
+  await ok.text()
+  assert.deepEqual(received, [["Maria Silva", "João Souza"]])
+
+  for (const names of [["   "], ["a\nb"], ["x".repeat(101)]]) {
+    assert.equal((await post(names)).status, 400)
+  }
+})
+
+test("parseWorkerNames splits lines, drops duplicates and caps the list", () => {
+  const { parseWorkerNames } = load(
+    "features/taskrouter/lib/worker-identifier.ts"
+  )
+  assert.deepEqual(parseWorkerNames("Ana\r\n\n Bia \nAna\nCarla", ["Carla"]), {
+    added: ["Ana", "Bia"],
+    ignored: 0,
+  })
+  const many = Array.from({ length: 12 }, (_, index) => `W${index}`).join("\n")
+  assert.deepEqual(parseWorkerNames(many, ["", "Ana"]).ignored, 3)
+})
+
+test("resolves a full name stored in the attributes when no friendly name matches", async () => {
+  const { resolveWorker } = load("features/taskrouter/lib/resolve-worker.ts")
+  const roster = [
+    {
+      sid: workerSids[0],
+      friendlyName: "a@x.com",
+      attributes: '{"full_name":"João  Souza"}',
+    },
+    {
+      sid: workerSids[1],
+      friendlyName: "b@x.com",
+      attributes: '{"full_name":"Maria Silva"}',
+    },
+    {
+      sid: workerSids[2],
+      friendlyName: "c@x.com",
+      attributes: '{"full_name":"Maria Silva"}',
+    },
+    { sid: "WK4", friendlyName: "d@x.com", attributes: "not json" },
+  ]
+  const workers = () => ({})
+  workers.list = async ({ friendlyName }) => (friendlyName ? [] : roster)
+  const client = { taskrouter: { v1: { workspaces: () => ({ workers }) } } }
+
+  assert.equal(
+    (await resolveWorker(client, workspaceSid, "joao souza")).sid,
+    workerSids[0]
+  )
+  assert.equal(
+    await resolveWorker(client, workspaceSid, "Maria Silva"),
+    undefined
+  )
+  assert.equal(await resolveWorker(client, workspaceSid, "Ninguém"), undefined)
 })

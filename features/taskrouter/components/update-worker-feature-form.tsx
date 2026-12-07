@@ -4,6 +4,7 @@ import {
   OperationReopenBar,
   OperationSheet,
 } from "@/components/operation-sheet"
+import { isWorkerIdentifier } from "@/features/taskrouter/lib/worker-identifier"
 import { readWorkerConfiguration } from "@/features/taskrouter/lib/worker-configuration"
 import { useWorkspaceSid } from "./workspace-context"
 import {
@@ -76,11 +77,7 @@ export function UpdateWorkerFeatureForm() {
     /^WS[0-9a-f]{32}$/i.test(workspaceSid.trim()) &&
     workerIdentifiers.length > 0 &&
     workerIdentifiers.length <= MAX_ITEMS &&
-    workerIdentifiers.every(
-      (identifier) =>
-        /^WK[0-9a-f]{32}$/i.test(identifier) ||
-        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)
-    ) &&
+    workerIdentifiers.every(isWorkerIdentifier) &&
     /^[a-zA-Z][a-zA-Z0-9_-]{0,99}$/.test(feature.trim()) &&
     !["constructor", "prototype", "__proto__"].includes(feature.trim())
 
