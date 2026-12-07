@@ -725,6 +725,16 @@ export const strings = {
       batchHint:
         "As alterações serão aplicadas a todos os Workers informados. Este modo não consulta detalhes individuais.",
       refreshing: "Consultando o estado atual do Worker…",
+      pasteNames: {
+        label: "Colar lista de nomes",
+        hint: "Um nome de Worker por linha. Nomes repetidos são ignorados.",
+        placeholder: "Maria Silva\nJoão Souza",
+        submit: "Adicionar nomes à lista",
+        added: (count: number) => `${count} nome(s) adicionado(s) à lista.`,
+        ignored: (count: number, max: number) =>
+          `${count} nome(s) ficaram de fora: o limite é de ${max} Workers por operação.`,
+        nothingNew: "Nenhum nome novo para adicionar.",
+      },
       selectFirst:
         "Consulte um Worker na aba Detalhes antes de alterar suas configurações.",
       consultWorker: "Consultar Worker",
@@ -787,7 +797,7 @@ export const strings = {
       ) =>
         `Plugin ${feature} ${enabled ? "habilitado" : "desabilitado"} · ${count} worker(s) · Ambiente: ${environment}`,
       invalidInput:
-        "Dados inválidos. Confira os Workers, o nome do plugin, o estado e as credenciais. O limite é de 10 Workers por operação.",
+        "Dados inválidos. Confira os Workers (SID ou nome), o nome do plugin, o estado e as credenciais. O limite é de 10 Workers por operação.",
       invalidAttributes: "Os atributos existentes têm uma estrutura inválida.",
       connectionError:
         "Não foi possível concluir a operação. Confira o ambiente e consulte os Workers antes de tentar novamente.",

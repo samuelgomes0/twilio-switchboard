@@ -63,7 +63,13 @@ export interface TaskQueueListResult {
 }
 
 export interface WorkerListResult {
-  workers: { sid: string; friendlyName: string; activityName: string }[]
+  workers: {
+    sid: string
+    friendlyName: string
+    activityName: string
+    /** Text attributes (e.g. full name) so the picker finds Workers like the Console does. */
+    aliases?: string[]
+  }[]
   nextPageToken: string | null
 }
 
